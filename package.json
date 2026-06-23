@@ -20,8 +20,9 @@
   "scripts": {
     "start": "BROWSER=none WDS_SOCKET_PORT=0 vite --port 3000",
     "build": "vite build",
-    "preview": "vite preview",
-    "test": "vitest"
+    "preview": "npm run build && wrangler dev",
+    "test": "vitest",
+    "deploy": "npm run build && wrangler deploy"
   },
   "eslintConfig": {
     "extends": [
@@ -42,9 +43,11 @@
     ]
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.42.2",
     "@vitejs/plugin-react": "^6.0.1",
     "jsdom": "^26.1.0",
     "vite": "^8.0.12",
-    "vitest": "^4.1.6"
+    "vitest": "^4.1.6",
+    "wrangler": "^4.104.0"
   }
 }
