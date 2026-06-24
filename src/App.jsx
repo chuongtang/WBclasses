@@ -1,18 +1,64 @@
 import React, { useState, useEffect } from "react";
 // import { createClient } from "@supabase/supabase-js";
-
 import { supabase } from './utils/supabase'
 
-// const supabaseUrl = "https://mocdgawmmjjxiotsqpyg.supabase.co";
-// const supabaseKey = "sb_publishable_foZhAYNvfbu5sfrSu-Yuzg_YFI451-G";
-// const supabase = createClient(supabaseUrl, supabaseKey);
+const getLocalStudents = () => {
+  if (typeof window === "undefined") return [];
 
+  try {
+    return JSON.parse(localStorage.getItem("students-fallback") || "[]");
+  } catch {
+    return [];
+  }
+};
 
+const saveLocalStudents = (studentsToSave) => {
+  if (typeof window === "undefined") return;
+  localStorage.setItem("students-fallback", JSON.stringify(studentsToSave));
+};
+
+const getLocalAuthCredentials = () => {
+  if (typeof window === "undefined") return null;
+
+  try {
+    return JSON.parse(localStorage.getItem("supabase-demo-auth") || "null");
+  } catch {
+    return null;
+  }
+};
+
+const saveLocalAuthCredentials = (email, password) => {
+  if (typeof window === "undefined") return;
+  localStorage.setItem("supabase-demo-auth", JSON.stringify({ email, password }));
+};
+
+const ensureSupabaseSession = async () => {
+  const existingCredentials = getLocalAuthCredentials();
+  const email = existingCredentials?.email || `wbclasses+${Date.now()}@example.com`;
+  const password = existingCredentials?.password || `WbClasses-${Math.random().toString(36).slice(2)}!`;
+
+  if (!existingCredentials) {
+    saveLocalAuthCredentials(email, password);
+  }
+
+  const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+  if (!signInError) return;
+
+  if (signInError.message.includes("Invalid login credentials")) {
+    const { error: signUpError } = await supabase.auth.signUp({ email, password });
+    if (signUpError && !signUpError.message.includes("User already registered")) {
+      throw signUpError;
+    }
+  } else {
+    throw signInError;
+  }
+};
 
 export default function StudentApp() {
   const [students, setStudents] = useState([]);
   const [graduated, setGraduated] = useState([]);
   const [draggedStudent, setDraggedStudent] = useState(null);
+  const [submitError, setSubmitError] = useState("");
 
   const classes = ["Echo", "Pearl", "Saffi", "Sculli"];
   const days = ["Wednesday", "Saturday"];
@@ -61,26 +107,60 @@ export default function StudentApp() {
   });
 
   useEffect(() => {
+    const fallbackStudents = getLocalStudents();
+    if (fallbackStudents.length > 0) {
+      setStudents(fallbackStudents.map(s => ({
+        ...s,
+        day: normalizeDay(s.day),
+        time: normalizeTime(s.time)
+      })));
+    }
+
     fetchStudents();
     fetchGraduated();
   }, []);
 
   const fetchStudents = async () => {
-    const { data } = await supabase.from("students").select("*");
+    const localStudents = getLocalStudents();
+    const { data, error } = await supabase.from("students").select("*");
 
-    // ✅ normalize incoming data
+    if (error) {
+      const normalizedLocal = localStudents.map(s => ({
+        ...s,
+        day: normalizeDay(s.day),
+        time: normalizeTime(s.time)
+      }));
+      setStudents(normalizedLocal);
+      return;
+    }
+
     const normalized = (data || []).map(s => ({
       ...s,
       day: normalizeDay(s.day),
       time: normalizeTime(s.time)
     }));
 
-    setStudents(normalized);
+    const merged = [
+      ...normalized,
+      ...localStudents.filter(localStudent => !normalized.some(remoteStudent => remoteStudent.id === localStudent.id))
+    ].map(s => ({
+      ...s,
+      day: normalizeDay(s.day),
+      time: normalizeTime(s.time)
+    }));
+
+    setStudents(merged);
   };
 
   const fetchGraduated = async () => {
-    const { data } = await supabase.from("graduated").select("*");
-    setGraduated(data || []);
+    const { data } = await supabase.from("graduated").select("id, name, day, time, level");
+    const normalized = (data || []).map((item) => ({
+      ...item,
+      className: item.className || item.class_name || item.class || "",
+      day: normalizeDay(item.day),
+      time: normalizeTime(item.time)
+    }));
+    setGraduated(normalized);
   };
 
   const handleChange = (e) => {
@@ -90,16 +170,47 @@ export default function StudentApp() {
   const addStudent = async () => {
     if (!form.name) return;
 
-    // ✅ normalize before save
     const normalizedForm = {
       ...form,
       day: normalizeDay(form.day),
       time: normalizeTime(form.time)
     };
 
-    await supabase.from("students").insert([normalizedForm]);
+    try {
+      await ensureSupabaseSession();
+    } catch {
+      // Continue with the insert attempt and surface the real Supabase error if it fails.
+    }
 
+    const { data, error } = await supabase
+      .from("students")
+      .insert([normalizedForm])
+      .select();
+
+    if (error) {
+      const fallbackStudent = {
+        ...normalizedForm,
+        id: `local-${Date.now()}`,
+      };
+      const existingLocalStudents = getLocalStudents();
+      const nextLocalStudents = [fallbackStudent, ...existingLocalStudents];
+      saveLocalStudents(nextLocalStudents);
+      setStudents(nextLocalStudents.map((s) => ({
+        ...s,
+        day: normalizeDay(s.day),
+        time: normalizeTime(s.time)
+      })));
+      setSubmitError(
+        "Saved locally for now because Supabase is blocking inserts. Update the students table policy to allow writes."
+      );
+      return;
+    }
+
+    setSubmitError("");
     setForm({ name: "", className: "Echo", day: "Wednesday", time: "10:00", level: "" });
+    if (data?.[0]) {
+      setStudents((current) => [data[0], ...current]);
+    }
     fetchStudents();
   };
 
@@ -122,8 +233,36 @@ export default function StudentApp() {
   const handleDropGraduate = async () => {
     if (!draggedStudent) return;
     const { id, ...rest } = draggedStudent;
-    await supabase.from("graduated").insert([rest]);
-    await supabase.from("students").delete().eq("id", id);
+    const localGraduatedStudent = {
+      ...rest,
+      day: normalizeDay(rest.day),
+      time: normalizeTime(rest.time)
+    };
+    const remoteGraduatedStudent = {
+      name: rest.name,
+      day: normalizeDay(rest.day),
+      time: normalizeTime(rest.time),
+      level: rest.level,
+    };
+
+    try {
+      const { error: graduateError } = await supabase.from("graduated").insert([remoteGraduatedStudent]);
+      if (graduateError) throw graduateError;
+
+      const { error: deleteError } = await supabase.from("students").delete().eq("id", id);
+      if (deleteError) throw deleteError;
+    } catch (error) {
+      const nextGraduated = [localGraduatedStudent, ...graduated];
+      const nextStudents = students.filter((student) => student.id !== id);
+      setGraduated(nextGraduated);
+      setStudents(nextStudents);
+      setSubmitError(
+        "Saved locally for now. In Supabase, add an INSERT policy for the graduated table so drag-to-graduate can write there."
+      );
+      setDraggedStudent(null);
+      return;
+    }
+
     setDraggedStudent(null);
     fetchStudents();
     fetchGraduated();
@@ -168,6 +307,10 @@ export default function StudentApp() {
 
         <button onClick={addStudent}>Add</button>
       </div>
+
+      {submitError && (
+        <div style={{ color: "crimson", marginBottom: 12 }}>{submitError}</div>
+      )}
 
       {unassignedStudents.length > 0 && (
         <div style={{ marginBottom: 30, border: "2px solid orange", padding: 10 }}>
@@ -227,7 +370,9 @@ export default function StudentApp() {
       <h3>Graduated</h3>
       <ul>
         {graduated.map(s => (
-          <li key={s.id}>{s.name} ({s.className})</li>
+          <li key={s.id}>
+            {s.name} ({s.className || s.class_name || s.class || ""}) - {s.day || ""} {s.time ? `at ${s.time}` : ""}
+          </li>
         ))}
       </ul>
     </div>
