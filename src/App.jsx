@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 // import { createClient } from "@supabase/supabase-js";
 import { supabase } from './utils/supabase'
 
+<<<<<<< HEAD
 const getLocalStudents = () => {
   if (typeof window === "undefined") return [];
 
@@ -54,6 +55,8 @@ const ensureSupabaseSession = async () => {
   }
 };
 
+=======
+>>>>>>> 88b78e53fdfcd1ec04019cc5375f744cfd440cef
 export default function StudentApp() {
   const [students, setStudents] = useState([]);
   const [graduated, setGraduated] = useState([]);
