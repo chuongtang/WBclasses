@@ -7,6 +7,7 @@ export default function StudentApp() {
   const [students, setStudents] = useState([]);
   const [graduated, setGraduated] = useState([]);
   const [draggedStudent, setDraggedStudent] = useState(null);
+  const [submitError, setSubmitError] = useState("");
 
   const classes = ["Echo", "Pearl", "Saffi", "Sculli"];
   const days = ["Wednesday", "Saturday"];
@@ -69,10 +70,7 @@ export default function StudentApp() {
       time: normalizeTime(s.time)
     }));
 
-    const merged = [
-      ...normalized,
-      ...localStudents.filter(localStudent => !normalized.some(remoteStudent => remoteStudent.id === localStudent.id))
-    ].map(s => ({
+    const merged = normalized.map(s => ({
       ...s,
       day: normalizeDay(s.day),
       time: normalizeTime(s.time)
@@ -179,6 +177,8 @@ export default function StudentApp() {
   return (
     <div style={{ padding: 20 }}>
       <h2>Drag & Drop Schedule + Graduate</h2>
+
+      {submitError ? <p style={{ color: "crimson" }}>{submitError}</p> : null}
 
       <div style={{ marginBottom: 20 }}>
         <input name="name" placeholder="Name" value={form.name} onChange={handleChange} />
