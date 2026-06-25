@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 // import { createClient } from "@supabase/supabase-js";
 import { supabase } from './utils/supabase'
 
-<<<<<<< HEAD
 const getLocalStudents = () => {
   if (typeof window === "undefined") return [];
 
@@ -55,8 +54,6 @@ const ensureSupabaseSession = async () => {
   }
 };
 
-=======
->>>>>>> 88b78e53fdfcd1ec04019cc5375f744cfd440cef
 export default function StudentApp() {
   const [students, setStudents] = useState([]);
   const [graduated, setGraduated] = useState([]);
@@ -149,7 +146,8 @@ export default function StudentApp() {
     ].map(s => ({
       ...s,
       day: normalizeDay(s.day),
-      time: normalizeTime(s.time)
+      time: normalizeTime(s.time),
+      graduated: Boolean(s.graduated)
     }));
 
     setStudents(merged);
@@ -256,7 +254,9 @@ export default function StudentApp() {
       if (deleteError) throw deleteError;
     } catch (error) {
       const nextGraduated = [localGraduatedStudent, ...graduated];
-      const nextStudents = students.filter((student) => student.id !== id);
+      const nextStudents = students.map((student) =>
+        student.id === id ? { ...student, graduated: true } : student
+      );
       setGraduated(nextGraduated);
       setStudents(nextStudents);
       setSubmitError(
@@ -266,6 +266,10 @@ export default function StudentApp() {
       return;
     }
 
+    const nextStudents = students.map((student) =>
+      student.id === id ? { ...student, graduated: true } : student
+    );
+    setStudents(nextStudents);
     setDraggedStudent(null);
     fetchStudents();
     fetchGraduated();
@@ -274,7 +278,7 @@ export default function StudentApp() {
   const allowDrop = (e) => e.preventDefault();
 
   const getGroupedStudents = (day, time) => {
-    const slotStudents = students.filter(s => s.day === day && s.time === time);
+    const slotStudents = students.filter(s => !s.graduated && s.day === day && s.time === time);
     const grouped = {};
     slotStudents.forEach(s => {
       if (!grouped[s.className]) grouped[s.className] = [];
@@ -284,7 +288,7 @@ export default function StudentApp() {
   };
 
   const unassignedStudents = students.filter(
-    s => !days.includes(s.day) || !times.includes(s.time)
+    s => !s.graduated && (!days.includes(s.day) || !times.includes(s.time))
   );
 
   return (
