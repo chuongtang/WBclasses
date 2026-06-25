@@ -1,12 +1,6 @@
 import React, { useState, useEffect } from "react";
-// import { createClient } from "@supabase/supabase-js";
 
 import { supabase } from './utils/supabase'
-
-// const supabaseUrl = "https://mocdgawmmjjxiotsqpyg.supabase.co";
-// const supabaseKey = "sb_publishable_foZhAYNvfbu5sfrSu-Yuzg_YFI451-G";
-// const supabase = createClient(supabaseUrl, supabaseKey);
-
 
 
 export default function StudentApp() {
