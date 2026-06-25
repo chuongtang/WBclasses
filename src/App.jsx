@@ -6,7 +6,6 @@ import { supabase } from './utils/supabase'
 export default function StudentApp() {
   const [students, setStudents] = useState([]);
   const [graduated, setGraduated] = useState([]);
-  const [draggedStudent, setDraggedStudent] = useState(null);
   const [submitError, setSubmitError] = useState("");
 
   const classes = ["Echo", "Pearl", "Saffi", "Sculli"];
@@ -104,25 +103,8 @@ export default function StudentApp() {
     fetchStudents();
   };
 
-  const handleDragStart = (student) => {
-    setDraggedStudent(student);
-  };
-
-  const handleDropSlot = async (day, time) => {
-    if (!draggedStudent) return;
-
-    await supabase
-      .from("students")
-      .update({ day: normalizeDay(day), time: normalizeTime(time) })
-      .eq("id", draggedStudent.id);
-
-    setDraggedStudent(null);
-    fetchStudents();
-  };
-
-  const handleDropGraduate = async () => {
-    if (!draggedStudent) return;
-    const { id, ...rest } = draggedStudent;
+  const handleGraduateStudent = async (student) => {
+    const { id, ...rest } = student;
     const localGraduatedStudent = {
       ...rest,
       day: normalizeDay(rest.day),
@@ -143,22 +125,18 @@ export default function StudentApp() {
       if (deleteError) throw deleteError;
     } catch (error) {
       const nextGraduated = [localGraduatedStudent, ...graduated];
-      const nextStudents = students.filter((student) => student.id !== id);
+      const nextStudents = students.filter((studentItem) => studentItem.id !== id);
       setGraduated(nextGraduated);
       setStudents(nextStudents);
       setSubmitError(
-        "Saved locally for now. In Supabase, add an INSERT policy for the graduated table so drag-to-graduate can write there."
+        "Saved locally for now. In Supabase, add an INSERT policy for the graduated table so graduation can be saved there."
       );
-      setDraggedStudent(null);
       return;
     }
 
-    setDraggedStudent(null);
     fetchStudents();
     fetchGraduated();
   };
-
-  const allowDrop = (e) => e.preventDefault();
 
   const getGroupedStudents = (day, time) => {
     const slotStudents = students.filter(s => !s.graduated && s.day === day && s.time === time);
@@ -176,7 +154,7 @@ export default function StudentApp() {
 
   return (
     <div style={{ padding: 20 }}>
-      <h2>Drag & Drop Schedule + Graduate</h2>
+      <h2>Schedule + Graduate</h2>
 
       {submitError ? <p style={{ color: "crimson" }}>{submitError}</p> : null}
 
@@ -204,8 +182,9 @@ export default function StudentApp() {
         <div style={{ marginBottom: 30, border: "2px solid orange", padding: 10 }}>
           <h3>⚠️ Unassigned Students</h3>
           {unassignedStudents.map(s => (
-            <div key={s.id} draggable onDragStart={() => handleDragStart(s)} style={{ cursor: "grab" }}>
-              {s.name} ({s.className}) - {s.day} / {s.time}
+            <div key={s.id} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+              <span>{s.name} ({s.className}) - {s.day} / {s.time}</span>
+              <button onClick={() => handleGraduateStudent(s)}>Graduate</button>
             </div>
           ))}
         </div>
@@ -226,18 +205,14 @@ export default function StudentApp() {
                   const grouped = getGroupedStudents(day, time);
 
                   return (
-                    <td
-                      key={time}
-                      onDrop={() => handleDropSlot(day, time)}
-                      onDragOver={allowDrop}
-                      style={{ verticalAlign: "top", minHeight: "100px" }}
-                    >
+                    <td key={time} style={{ verticalAlign: "top", minHeight: "100px" }}>
                       {Object.keys(grouped).map(className => (
                         <div key={className} style={{ marginBottom: "10px", backgroundColor: classColors[className] || "#f8f9fa", padding: "5px", borderRadius: "5px" }}>
                           <strong>{className}</strong>
                           {grouped[className].map(s => (
-                            <div key={s.id} draggable onDragStart={() => handleDragStart(s)} style={{ cursor: "grab", marginLeft: 10 }}>
-                              - {s.name} (Lv {s.level})
+                            <div key={s.id} style={{ marginLeft: 10, display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
+                              <span>- {s.name} (Lv {s.level})</span>
+                              <button onClick={() => handleGraduateStudent(s)}>Graduate</button>
                             </div>
                           ))}
                         </div>
@@ -250,10 +225,6 @@ export default function StudentApp() {
           </table>
         </div>
       ))}
-
-      <div onDrop={handleDropGraduate} onDragOver={allowDrop} style={{ border: "2px dashed red", padding: 20, textAlign: "center", marginTop: 30 }}>
-        <h3>🎓 Drag here to Graduate</h3>
-      </div>
 
       <h3>Graduated</h3>
       <ul>

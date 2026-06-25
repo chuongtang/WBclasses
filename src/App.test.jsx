@@ -15,17 +15,29 @@ import App from './App';
 
 beforeEach(() => {
   mockFrom.mockReset();
-  mockFrom.mockImplementation(() => ({
-    select: vi.fn().mockResolvedValue({ data: [] }),
-    insert: vi.fn().mockResolvedValue({ data: [] }),
-    update: vi.fn().mockResolvedValue({ data: [] }),
-    delete: vi.fn().mockResolvedValue({ data: [] }),
-    eq: vi.fn().mockReturnThis(),
-  }));
+  mockFrom.mockImplementation((table) => {
+    const data = table === 'students'
+      ? [{ id: 1, name: 'Ada', className: 'Echo', day: 'Wednesday', time: '10:00', level: '1' }]
+      : [];
+
+    return {
+      select: vi.fn().mockResolvedValue({ data }),
+      insert: vi.fn().mockResolvedValue({ data: [] }),
+      update: vi.fn().mockResolvedValue({ data: [] }),
+      delete: vi.fn().mockResolvedValue({ data: [] }),
+      eq: vi.fn().mockReturnThis(),
+    };
+  });
 });
 
 test('renders the schedule interface without crashing', async () => {
   render(<App />);
 
-  expect(await screen.findByText(/Drag & Drop Schedule \+ Graduate/i)).toBeDefined();
+  expect(await screen.findByText(/Schedule \+ Graduate/i)).toBeDefined();
+});
+
+test('shows a graduate action button next to student names', async () => {
+  render(<App />);
+
+  expect(await screen.findAllByRole('button', { name: /Graduate/i })).toBeDefined();
 });
