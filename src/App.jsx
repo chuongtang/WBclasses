@@ -2,10 +2,20 @@ import React, { useState, useEffect } from "react";
 
 import { supabase } from './utils/supabase'
 
+const readStoredState = (key, fallback = []) => {
+  if (typeof window === "undefined") return fallback;
+
+  try {
+    const storedValue = window.localStorage.getItem(key);
+    return storedValue ? JSON.parse(storedValue) : fallback;
+  } catch (error) {
+    return fallback;
+  }
+};
 
 export default function StudentApp() {
-  const [students, setStudents] = useState([]);
-  const [graduated, setGraduated] = useState([]);
+  const [students, setStudents] = useState(() => readStoredState("students", []));
+  const [graduated, setGraduated] = useState(() => readStoredState("graduated", []));
   const [submitError, setSubmitError] = useState("");
 
   const classes = ["Echo", "Pearl", "Saffi", "Sculli"];
@@ -55,6 +65,14 @@ export default function StudentApp() {
   });
 
   useEffect(() => {
+    window.localStorage.setItem("students", JSON.stringify(students));
+  }, [students]);
+
+  useEffect(() => {
+    window.localStorage.setItem("graduated", JSON.stringify(graduated));
+  }, [graduated]);
+
+  useEffect(() => {
     fetchStudents();
     fetchGraduated();
   }, []);
@@ -80,7 +98,20 @@ export default function StudentApp() {
 
   const fetchGraduated = async () => {
     const { data } = await supabase.from("graduated").select("*");
-    setGraduated(data || []);
+    const normalized = (data || []).map((student) => ({
+      ...student,
+      day: normalizeDay(student.day),
+      time: normalizeTime(student.time)
+    }));
+
+    setGraduated((currentGraduated) => {
+      const merged = [
+        ...currentGraduated,
+        ...normalized.filter((student) => !currentGraduated.some((existing) => existing.id === student.id))
+      ];
+
+      return merged;
+    });
   };
 
   const handleChange = (e) => {
@@ -105,10 +136,14 @@ export default function StudentApp() {
 
   const handleGraduateStudent = async (student) => {
     const { id, ...rest } = student;
+    const normalizedStudent = {
+      ...student,
+      day: normalizeDay(student.day),
+      time: normalizeTime(student.time)
+    };
     const localGraduatedStudent = {
-      ...rest,
-      day: normalizeDay(rest.day),
-      time: normalizeTime(rest.time)
+      ...normalizedStudent,
+      id: id || `${rest.name}-${Date.now()}`,
     };
     const remoteGraduatedStudent = {
       name: rest.name,
@@ -117,6 +152,9 @@ export default function StudentApp() {
       level: rest.level,
     };
 
+    setStudents((currentStudents) => currentStudents.filter((studentItem) => studentItem.id !== id));
+    setGraduated((currentGraduated) => [localGraduatedStudent, ...currentGraduated]);
+
     try {
       const { error: graduateError } = await supabase.from("graduated").insert([remoteGraduatedStudent]);
       if (graduateError) throw graduateError;
@@ -124,10 +162,6 @@ export default function StudentApp() {
       const { error: deleteError } = await supabase.from("students").delete().eq("id", id);
       if (deleteError) throw deleteError;
     } catch (error) {
-      const nextGraduated = [localGraduatedStudent, ...graduated];
-      const nextStudents = students.filter((studentItem) => studentItem.id !== id);
-      setGraduated(nextGraduated);
-      setStudents(nextStudents);
       setSubmitError(
         "Saved locally for now. In Supabase, add an INSERT policy for the graduated table so graduation can be saved there."
       );
@@ -135,7 +169,6 @@ export default function StudentApp() {
     }
 
     fetchStudents();
-    fetchGraduated();
   };
 
   const getGroupedStudents = (day, time) => {
@@ -229,7 +262,17 @@ export default function StudentApp() {
       <h3>Graduated</h3>
       <ul>
         {graduated.map(s => (
-          <li key={s.id}>{s.name} ({s.className})</li>
+          <li
+            key={s.id}
+            style={{
+              backgroundColor: classColors[s.className] || "#f8f9fa",
+              padding: "4px 8px",
+              marginBottom: 4,
+              borderRadius: 4,
+            }}
+          >
+            {s.name} ({s.className}) - {s.day} / {s.time}
+          </li>
         ))}
       </ul>
     </div>

@@ -1,5 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 const { mockFrom } = vi.hoisted(() => ({
   mockFrom: vi.fn(),
@@ -40,4 +41,17 @@ test('shows a graduate action button next to student names', async () => {
   render(<App />);
 
   expect(await screen.findAllByRole('button', { name: /Graduate/i })).toBeDefined();
+});
+
+test('moves a student into the graduated list when graduate is clicked', async () => {
+  render(<App />);
+  const user = userEvent.setup();
+
+  await user.click(await screen.findByRole('button', { name: /Graduate/i }));
+
+  await waitFor(() => {
+    expect(screen.queryByText(/- Ada \(Lv 1\)/)).toBeNull();
+  });
+
+  expect(await screen.findByText(/Ada \(Echo\)/)).toBeDefined();
 });
