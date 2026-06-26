@@ -6,6 +6,8 @@ export default function StudentApp() {
   const [students, setStudents] = useState([]);
   const [graduated, setGraduated] = useState([]);
   const [submitError, setSubmitError] = useState("");
+  const [graduationSelection, setGraduationSelection] = useState(null);
+  const [showGraduationModal, setShowGraduationModal] = useState(false);
 
   const classes = ["Echo", "Pearl", "Saffi", "Sculli"];
   const days = ["Wednesday", "Saturday"];
@@ -147,6 +149,62 @@ export default function StudentApp() {
     fetchStudents();
   };
 
+  const openGraduationSelection = (slotKey, className, studentsForClass) => {
+    setGraduationSelection({
+      slotKey,
+      className,
+      studentId: String(studentsForClass[0]?.id || ""),
+    });
+    setShowGraduationModal(true);
+  };
+
+  const handleGraduationSelectionChange = (e) => {
+    setGraduationSelection((currentSelection) => currentSelection ? {
+      ...currentSelection,
+      studentId: e.target.value,
+    } : currentSelection);
+  };
+
+  const confirmGraduation = async () => {
+    if (!graduationSelection?.studentId) return;
+
+    const selectedStudent = students.find((student) => String(student.id) === String(graduationSelection.studentId));
+    if (!selectedStudent) return;
+
+    await handleGraduateStudent(selectedStudent);
+    setGraduationSelection(null);
+    setShowGraduationModal(false);
+  };
+
+  const renderClassGraduationBlock = (slotKey, className, studentsForClass) => {
+    return (
+      <div
+        key={className}
+        style={{
+          marginBottom: "10px",
+          backgroundColor: classColors[className] || "#f8f9fa",
+          padding: "5px",
+          borderRadius: "5px",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          <strong>{className}</strong>
+          <button onClick={() => openGraduationSelection(slotKey, className, studentsForClass)}>
+            Graduate
+          </button>
+        </div>
+
+        <ul style={{ margin: "6px 0 0 14px", padding: 0 }}>
+          {studentsForClass.map((student) => (
+            <li key={student.id} style={{ listStyle: "none", marginBottom: 2 }}>
+              {student.name} (Lv {student.level})
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  };
+
   const getGroupedStudents = (day, time) => {
     const slotStudents = students.filter(s => !s.graduated && s.day === day && s.time === time);
     const grouped = {};
@@ -166,6 +224,40 @@ export default function StudentApp() {
       <h2>Schedule + Graduate</h2>
 
       {submitError ? <p style={{ color: "crimson" }}>{submitError}</p> : null}
+
+      {showGraduationModal && graduationSelection ? (
+        <div style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.45)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000 }}>
+          <div style={{ backgroundColor: "white", padding: 20, borderRadius: 8, minWidth: 280 }}>
+            <h3 style={{ marginTop: 0 }}>Graduate student</h3>
+            <p style={{ marginTop: 0 }}>{graduationSelection.className}</p>
+            <label htmlFor={`graduate-${graduationSelection.slotKey}-${graduationSelection.className}`} style={{ display: "block", fontSize: 12, marginBottom: 2 }}>
+              Select student to graduate
+            </label>
+            <select
+              id={`graduate-${graduationSelection.slotKey}-${graduationSelection.className}`}
+              value={graduationSelection.studentId || ""}
+              onChange={handleGraduationSelectionChange}
+            >
+              <option value="">Select student</option>
+              {students
+                .filter((student) => student.className === graduationSelection.className && !student.graduated)
+                .map((student) => (
+                  <option key={student.id} value={student.id}>
+                    {student.name} (Lv {student.level})
+                  </option>
+                ))}
+            </select>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 12 }}>
+              <button onClick={() => { setShowGraduationModal(false); setGraduationSelection(null); }}>
+                Cancel
+              </button>
+              <button onClick={confirmGraduation}>
+                Confirm graduation
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <div style={{ marginBottom: 20 }}>
         <input name="name" placeholder="Name" value={form.name} onChange={handleChange} />
@@ -190,12 +282,11 @@ export default function StudentApp() {
       {unassignedStudents.length > 0 && (
         <div style={{ marginBottom: 30, border: "2px solid orange", padding: 10 }}>
           <h3>⚠️ Unassigned Students</h3>
-          {unassignedStudents.map(s => (
-            <div key={s.id} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-              <span>{s.name} ({s.className}) - {s.day} / {s.time}</span>
-              <button onClick={() => handleGraduateStudent(s)}>Graduate</button>
-            </div>
-          ))}
+          {Object.entries(unassignedStudents.reduce((groups, student) => {
+            if (!groups[student.className]) groups[student.className] = [];
+            groups[student.className].push(student);
+            return groups;
+          }, {})).map(([className, classStudents]) => renderClassGraduationBlock(`unassigned-${className}`, className, classStudents))}
         </div>
       )}
 
@@ -215,17 +306,7 @@ export default function StudentApp() {
 
                   return (
                     <td key={time} style={{ verticalAlign: "top", minHeight: "100px" }}>
-                      {Object.keys(grouped).map(className => (
-                        <div key={className} style={{ marginBottom: "10px", backgroundColor: classColors[className] || "#f8f9fa", padding: "5px", borderRadius: "5px" }}>
-                          <strong>{className}</strong>
-                          {grouped[className].map(s => (
-                            <div key={s.id} style={{ marginLeft: 10, display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
-                              <span>- {s.name} (Lv {s.level})</span>
-                              <button onClick={() => handleGraduateStudent(s)}>Graduate</button>
-                            </div>
-                          ))}
-                        </div>
-                      ))}
+                      {Object.keys(grouped).map(className => renderClassGraduationBlock(`${day}-${time}-${className}`, className, grouped[className]))}
                     </td>
                   );
                 })}
