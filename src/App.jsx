@@ -2,20 +2,9 @@ import React, { useState, useEffect } from "react";
 
 import { supabase } from './utils/supabase'
 
-const readStoredState = (key, fallback = []) => {
-  if (typeof window === "undefined") return fallback;
-
-  try {
-    const storedValue = window.localStorage.getItem(key);
-    return storedValue ? JSON.parse(storedValue) : fallback;
-  } catch (error) {
-    return fallback;
-  }
-};
-
 export default function StudentApp() {
-  const [students, setStudents] = useState(() => readStoredState("students", []));
-  const [graduated, setGraduated] = useState(() => readStoredState("graduated", []));
+  const [students, setStudents] = useState([]);
+  const [graduated, setGraduated] = useState([]);
   const [submitError, setSubmitError] = useState("");
 
   const classes = ["Echo", "Pearl", "Saffi", "Sculli"];
@@ -32,15 +21,15 @@ export default function StudentApp() {
   // ✅ normalize helpers
   const normalizeDay = (day) => {
     if (!day) return "";
-    const d = day.toLowerCase();
+    const d = day.toString().trim().toLowerCase();
     if (d.startsWith("wed")) return "Wednesday";
     if (d.startsWith("sat")) return "Saturday";
-    return day;
+    return day.toString().trim();
   };
 
   const normalizeTime = (time) => {
     if (!time) return "";
-    let t = time.toLowerCase().replace("am", "").replace("pm", "").trim();
+    let t = time.toString().trim().toLowerCase().replace("am", "").replace("pm", "").trim();
 
     // handle "10" -> "10:00"
     if (/^\d{1,2}$/.test(t)) return t.padStart(2, "0") + ":00";
@@ -65,53 +54,40 @@ export default function StudentApp() {
   });
 
   useEffect(() => {
-    window.localStorage.setItem("students", JSON.stringify(students));
-  }, [students]);
-
-  useEffect(() => {
-    window.localStorage.setItem("graduated", JSON.stringify(graduated));
-  }, [graduated]);
-
-  useEffect(() => {
     fetchStudents();
     fetchGraduated();
   }, []);
 
   const fetchStudents = async () => {
-    const { data } = await supabase.from("students").select("*");
+    const { data, error } = await supabase.from("students").select("*").order("id", { ascending: true });
+    if (error) {
+      setSubmitError(`Unable to load students: ${error.message || error}`);
+      return;
+    }
 
-    // ✅ normalize incoming data
     const normalized = (data || []).map(s => ({
       ...s,
       day: normalizeDay(s.day),
-      time: normalizeTime(s.time)
+      time: normalizeTime(s.time),
     }));
 
-    const merged = normalized.map(s => ({
-      ...s,
-      day: normalizeDay(s.day),
-      time: normalizeTime(s.time)
-    }));
-
-    setStudents(merged);
+    setStudents(normalized);
   };
 
   const fetchGraduated = async () => {
-    const { data } = await supabase.from("graduated").select("*");
+    const { data, error } = await supabase.from("graduated").select("*");
+    if (error) {
+      setSubmitError(`Unable to load graduated students: ${error.message || error}`);
+      return;
+    }
+
     const normalized = (data || []).map((student) => ({
       ...student,
       day: normalizeDay(student.day),
-      time: normalizeTime(student.time)
+      time: normalizeTime(student.time),
     }));
 
-    setGraduated((currentGraduated) => {
-      const merged = [
-        ...currentGraduated,
-        ...normalized.filter((student) => !currentGraduated.some((existing) => existing.id === student.id))
-      ];
-
-      return merged;
-    });
+    setGraduated(normalized);
   };
 
   const handleChange = (e) => {
