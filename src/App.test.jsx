@@ -87,8 +87,8 @@ test('shows all student names in the class list', async () => {
 
   render(<App />);
 
-  expect(await screen.findByText('Ada (Lv 1)')).toBeDefined();
-  expect(await screen.findByText('Ben (Lv 2)')).toBeDefined();
+  expect(await screen.findByText('Ada')).toBeDefined();
+  expect(await screen.findByText('Ben')).toBeDefined();
 });
 
 test('moves a student into the graduated list when a class selection is confirmed', async () => {
@@ -103,5 +103,5 @@ test('moves a student into the graduated list when a class selection is confirme
     expect(screen.queryByText(/Ada \(Lv 1\)/)).toBeNull();
   });
 
-  expect(await screen.findByText(/Ada \(Echo\)/)).toBeDefined();
+  expect(await screen.findByText('Ada')).toBeDefined();
 });

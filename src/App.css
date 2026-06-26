@@ -1,31 +1,169 @@
-.App {
-  text-align: center;
+.App-shell {
+  padding: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+  box-sizing: border-box;
 }
 
-.App-logo {
-  height: 40vmin;
-  pointer-events: none;
+.App-title {
+  margin-bottom: 16px;
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
 }
 
-.App-header {
-  background-color: #282c34;
-  min-height: 100vh;
+.App-form {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+  align-items: center;
+}
+
+.App-form input,
+.App-form select,
+.App-form button,
+.App-modal select,
+.App-modal button {
+  min-height: 40px;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 1rem;
+}
+
+.App-form input,
+.App-form select {
+  flex: 1 1 160px;
+}
+
+.App-form button,
+.App-modal button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.App-form button:hover,
+.App-modal button:hover {
+  background: #1d4ed8;
+}
+
+.App-section {
+  margin-bottom: 30px;
+}
+
+.App-scheduleWrapper {
+  overflow-x: auto;
+}
+
+.App-scheduleTable {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 640px;
+}
+
+.App-scheduleTable th,
+.App-scheduleTable td {
+  border: 1px solid #d0d7de;
+  padding: 10px;
+  vertical-align: top;
+  min-width: 120px;
+}
+
+.App-classCard {
+  margin-bottom: 10px;
+  padding: 10px;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.App-classHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.App-classList {
+  margin: 6px 0 0 14px;
+  padding: 0;
+}
+
+.App-classList li {
+  list-style: none;
+  margin-bottom: 2px;
+}
+
+.App-modalBackdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.45);
+  display: flex;
   align-items: center;
   justify-content: center;
-  font-size: calc(10px + 2vmin);
-  color: white;
+  z-index: 1000;
+  padding: 16px;
 }
 
-.App-link {
-  color: #61dafb;
+.App-modal {
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+  width: min(420px, 100%);
+  box-sizing: border-box;
 }
 
-.heart {
-  color: #ff0000;
+.App-modalActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
 }
 
-.small {
-  font-size: 0.75rem;
+.App-graduatedList {
+  padding-left: 20px;
+}
+
+.App-graduatedList li {
+  margin-bottom: 6px;
+}
+
+@media (max-width: 768px) {
+  .App-shell {
+    padding: 16px;
+  }
+
+  .App-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .App-form input,
+  .App-form select,
+  .App-form button,
+  .App-modal select,
+  .App-modal button {
+    width: 100%;
+  }
+
+  .App-scheduleTable {
+    min-width: 560px;
+  }
+}
+
+@media (max-width: 480px) {
+  .App-shell {
+    padding: 12px;
+  }
+
+  .App-modal {
+    padding: 16px;
+  }
+
+  .App-classHeader {
+    align-items: flex-start;
+  }
 }
