@@ -4,11 +4,16 @@ import './App.css';
 import { supabase } from './utils/supabase'
 
 export default function StudentApp() {
+
+  const ownerUserPass = import.meta.env.VITE_PASSWORD;
   const [students, setStudents] = useState([]);
   const [graduated, setGraduated] = useState([]);
   const [submitError, setSubmitError] = useState("");
   const [graduationSelection, setGraduationSelection] = useState(null);
   const [showGraduationModal, setShowGraduationModal] = useState(false);
+  const [showUserSelectionModal, setShowUserSelectionModal] = useState(false);
+  const [password, setPassword] = useState("");
+  const [isOwner, setIsOwner] = useState(false);
 
   const classes = ["Echo", "Pearl", "Saffi", "Sculli"];
   const days = ["Wednesday", "Saturday"];
@@ -168,6 +173,21 @@ export default function StudentApp() {
     } : currentSelection);
   };
 
+  const openUserSelectionModal = () => {
+    setPassword("");
+    setShowUserSelectionModal(true);
+  };
+
+  const handlePasswordChange = (e) => {
+    setPassword(e.target.value);
+  };
+
+  const checkPassword = () => {
+    if (!password.trim()) return;
+    {password===ownerUserPass ? setIsOwner(true) : setIsOwner(false)}
+    setShowUserSelectionModal(false);
+  };
+
   const confirmGraduation = async () => {
     if (!graduationSelection?.studentId) return;
 
@@ -222,9 +242,40 @@ export default function StudentApp() {
 
   return (
     <div className="App-shell">
+      <button className="App-floatingButton" type="button" onClick={openUserSelectionModal}>
+        Edit
+      </button>
+
       <h2 className="App-title">Richmond Tower Pool</h2>
 
       {submitError ? <p style={{ color: "crimson" }}>{submitError}</p> : null}
+
+      {showUserSelectionModal ? (
+        <div className="App-modalBackdrop">
+          <div className="App-modal" role="dialog" aria-labelledby="user-selection-title">
+            <h3 id="user-selection-title" style={{ marginTop: 0 }}>User selection</h3>
+            <p style={{ marginTop: 0 }}>Enter the password to continue.</p>
+            <label htmlFor="user-selection" style={{ display: "block", fontSize: 12, marginBottom: 2 }}>
+              Password
+            </label>
+            <input
+              id="user-selection"
+              type="password"
+              value={password}
+              onChange={handlePasswordChange}
+              placeholder="Enter password"
+            />
+            <div className="App-modalActions">
+              <button onClick={() => setShowUserSelectionModal(false)}>
+                Close
+              </button>
+              <button onClick={checkPassword}>
+                Confirm
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {showGraduationModal && graduationSelection ? (
         <div className="App-modalBackdrop">

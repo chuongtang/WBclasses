@@ -10,6 +10,24 @@
   font-size: clamp(1.5rem, 2.5vw, 2rem);
 }
 
+.App-floatingButton {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 1100;
+  background: #da680b;
+  color: white;
+  border: none;
+  border-radius: 999px;
+  padding: 10px 16px;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
+}
+
+.App-floatingButton:hover {
+  background: #1d4ed8;
+}
+
 .App-form {
   display: flex;
   flex-wrap: wrap;

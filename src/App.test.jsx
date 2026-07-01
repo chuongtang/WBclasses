@@ -91,6 +91,16 @@ test('shows all student names in the class list', async () => {
   expect(await screen.findByText('Ben')).toBeDefined();
 });
 
+test('opens a floating user-selection modal with a password prompt', async () => {
+  render(<App />);
+  const user = userEvent.setup();
+
+  await user.click(await screen.findByRole('button', { name: /edit/i }));
+
+  expect(await screen.findByRole('dialog', { name: /user selection/i })).toBeDefined();
+  expect(await screen.findByLabelText(/password/i)).toBeDefined();
+});
+
 test('moves a student into the graduated list when a class selection is confirmed', async () => {
   render(<App />);
   const user = userEvent.setup();
