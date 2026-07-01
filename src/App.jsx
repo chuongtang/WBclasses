@@ -50,7 +50,7 @@ export default function StudentApp() {
 
   const [form, setForm] = useState({
     name: "",
-    className: "Echo",
+    className: "Pearl",
     day: "Wednesday",
     time: "10:00",
     level: "",
@@ -109,7 +109,7 @@ export default function StudentApp() {
 
     await supabase.from("students").insert([normalizedForm]);
 
-    setForm({ name: "", className: "Echo", day: "Wednesday", time: "10:00", level: "" });
+    setForm({ name: "", className: "Pearl", day: "Wednesday", time: "10:00", level: "" });
     fetchStudents();
   };
 
@@ -222,7 +222,7 @@ export default function StudentApp() {
 
   return (
     <div className="App-shell">
-      <h2 className="App-title">Schedule + Graduate</h2>
+      <h2 className="App-title">Richmond Tower Pool</h2>
 
       {submitError ? <p style={{ color: "crimson" }}>{submitError}</p> : null}
 
@@ -325,39 +325,55 @@ export default function StudentApp() {
         </div>
       ))}
 
-      <h3>Graduated</h3>
-      <div className="App-graduatedList">
-        {Object.entries(graduated.reduce((groups, student) => {
-          const key = `${student.className}||${student.day}||${student.time}`;
-          if (!groups[key]) {
-            groups[key] = {
-              className: student.classname,
-              day: student.day,
-              time: student.time,
-              students: [],
-            };
-          }
-          groups[key].students.push(student);
-          return groups;
-        }, {})).map(([key, group]) => (
-          <div
-            key={key}
-            style={{
-              marginBottom: 10,
-              backgroundColor: classColors[group.className] || "#f8f9fa",
-              padding: "8px 10px",
-              borderRadius: 6,
-            }}
-          >
-            <strong>{group.className}</strong>
-            <div style={{ fontSize: 13, margin: "2px 0 6px" }}>{group.day} / {group.time}</div>
-            <ul style={{ margin: 0, paddingLeft: 18 }}>
-              {group.students.map((student) => (
-                <li key={student.id}>{student.name} </li>
-              ))}
-            </ul>
+      <div className="App-section">
+        <h3>Graduated students</h3>
+        {graduated.length > 0 ? (
+          <div className="App-scheduleWrapper">
+            <table className="App-scheduleTable"
+            >
+              <thead>
+                <tr>
+                  <th>Class</th>
+                  <th>Day</th>
+                  <th>Time</th>
+                  <th>Students</th>
+                  <th>Levels</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Object.values(graduated.reduce((groups, student) => {
+                  const key = `${student.classname}||${student.day}||${student.time}`;
+                  if (!groups[key]) {
+                    groups[key] = {
+                      className: student.classname,
+                      day: student.day,
+                      time: student.time,
+                      students: [],
+                      levels: [],
+                    };
+                  }
+                  groups[key].students.push(student.name);
+                  groups[key].levels.push(student.level || "");
+                  return groups;
+                }, {})).map((group, index) => (
+                  <tr key={`${group.className}-${group.day}-${group.time}-${index}`}>
+                    <td
+                    style={{
+          backgroundColor: classColors[group.className] || "#f8f9fa",
+        }}
+                    >{group.className}</td>
+                    <td>{group.day}</td>
+                    <td>{group.time}</td>
+                    <td>{group.students.join(", ")}</td>
+                    <td>{group.levels.filter(Boolean).join(", ") || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        ))}
+        ) : (
+          <p>No graduated students yet.</p>
+        )}
       </div>
     </div>
   );
