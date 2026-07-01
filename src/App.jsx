@@ -191,7 +191,7 @@ export default function StudentApp() {
         <div className="App-classHeader">
           <strong>{className}</strong>
           <button onClick={() => openGraduationSelection(slotKey, className, studentsForClass, day, time)}>
-            Graduate
+            Gr
           </button>
         </div>
 
@@ -281,7 +281,7 @@ export default function StudentApp() {
           {times.map(t => <option key={t}>{t}</option>)}
         </select>
 
-        <input name="level" placeholder="Level" value={form.level} onChange={handleChange} />
+        <input name="level" placeholder="Notes" value={form.level} onChange={handleChange} />
 
         <button onClick={addStudent}>Add</button>
       </div>
