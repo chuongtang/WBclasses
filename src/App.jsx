@@ -208,12 +208,12 @@ export default function StudentApp() {
           backgroundColor: classColors[className] || "#f8f9fa",
         }}
       >
-        <div className="App-classHeader">
+        {isOwner && <div className="App-classHeader">
           <strong>{className}</strong>
           <button onClick={() => openGraduationSelection(slotKey, className, studentsForClass, day, time)}>
             Gr
           </button>
-        </div>
+        </div>}
 
         <ul className="App-classList">
           {studentsForClass.map((student) => (
@@ -253,8 +253,8 @@ export default function StudentApp() {
       {showUserSelectionModal ? (
         <div className="App-modalBackdrop">
           <div className="App-modal" role="dialog" aria-labelledby="user-selection-title">
-            <h3 id="user-selection-title" style={{ marginTop: 0 }}>User selection</h3>
-            <p style={{ marginTop: 0 }}>Enter the password to continue.</p>
+            <h3 id="user-selection-title" style={{ marginTop: 0 }}>Log in as Teacher</h3>
+            <p style={{ marginTop: 1 }}>Enter the password to continue.</p>
             <label htmlFor="user-selection" style={{ display: "block", fontSize: 12, marginBottom: 2 }}>
               Password
             </label>
@@ -317,25 +317,20 @@ export default function StudentApp() {
         </div>
       ) : null}
 
-      <div className="App-form">
+      {isOwner &&<div className="App-form">
         <input name="name" placeholder="Name" value={form.name} onChange={handleChange} />
-
         <select name="className" value={form.className} onChange={handleChange}>
           {classes.map(c => <option key={c}>{c}</option>)}
         </select>
-
         <select name="day" value={form.day} onChange={handleChange}>
           {days.map(d => <option key={d}>{d}</option>)}
         </select>
-
         <select name="time" value={form.time} onChange={handleChange}>
           {times.map(t => <option key={t}>{t}</option>)}
         </select>
-
         <input name="level" placeholder="Notes" value={form.level} onChange={handleChange} />
-
         <button onClick={addStudent}>Add</button>
-      </div>
+      </div>}
 
       {unassignedStudents.length > 0 && (
         <div className="App-section" style={{ border: "2px solid orange", padding: 10 }}>
