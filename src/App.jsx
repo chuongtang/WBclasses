@@ -372,7 +372,7 @@ export default function StudentApp() {
       ))}
 
       <div className="App-section">
-        <h3>Graduated students</h3>
+        <h3>Moved 👋 students</h3>
         {graduated.length > 0 ? (
           <div className="App-scheduleWrapper">
             <table className="App-scheduleTable"
