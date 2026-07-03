@@ -208,12 +208,12 @@ export default function StudentApp() {
           backgroundColor: classColors[className] || "#f8f9fa",
         }}
       >
-        {isOwner && <div className="App-classHeader">
+        <div className="App-classHeader">
           <strong>{className}</strong>
-          <button onClick={() => openGraduationSelection(slotKey, className, studentsForClass, day, time)}>
+        {isOwner &&   <button onClick={() => openGraduationSelection(slotKey, className, studentsForClass, day, time)}>
             Gr
-          </button>
-        </div>}
+          </button>}
+        </div>
 
         <ul className="App-classList">
           {studentsForClass.map((student) => (
