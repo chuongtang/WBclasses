@@ -14,6 +14,7 @@ export default function StudentApp() {
   const [showUserSelectionModal, setShowUserSelectionModal] = useState(false);
   const [password, setPassword] = useState("");
   const [isOwner, setIsOwner] = useState(false);
+  const [weekNumbers, setWeekNumbers] = useState({});
 
   const classes = ["Echo", "Pearl", "Saffi", "Sculli"];
   const days = ["Wednesday", "Saturday"];
@@ -182,6 +183,13 @@ export default function StudentApp() {
     setPassword(e.target.value);
   };
 
+  const handleWeekNumberChange = (slotKey, value) => {
+    setWeekNumbers((currentWeekNumbers) => ({
+      ...currentWeekNumbers,
+      [slotKey]: value,
+    }));
+  };
+
   const checkPassword = () => {
     if (!password.trim()) return;
     {password===ownerUserPass ? setIsOwner(true) : setIsOwner(false)}
@@ -210,14 +218,27 @@ export default function StudentApp() {
       >
         <div className="App-classHeader">
           <strong>{className}</strong>
-        {isOwner &&   <button onClick={() => openGraduationSelection(slotKey, className, studentsForClass, day, time)}>
+          {isOwner && (
+            <input
+              type="number"
+              min="1"
+              value={weekNumbers[slotKey] ?? ""}
+              onChange={(e) => handleWeekNumberChange(slotKey, e.target.value)}
+              placeholder="Week"
+              style={{ marginLeft: 8, width: 62, fontSize: 12, padding: "2px 4px" }}
+            />
+          )}
+          <span style={{ marginLeft: 8, fontSize: 12, color: "#555" }}>
+            {studentsForClass.length} {studentsForClass.length === 1 ? "student" : "students"}
+          </span>
+          {isOwner &&   <button onClick={() => openGraduationSelection(slotKey, className, studentsForClass, day, time)}>
             Gr
           </button>}
         </div>
 
         <ul className="App-classList">
           {studentsForClass.map((student) => (
-            <li key={student.id}>
+            <li key={student.id} style={{ listStyleType: "disc", marginLeft: 16 }}>
               {student.name}
             </li>
           ))}
