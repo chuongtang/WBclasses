@@ -14,7 +14,7 @@ export default function StudentApp() {
   const [showUserSelectionModal, setShowUserSelectionModal] = useState(false);
   const [password, setPassword] = useState("");
   const [isOwner, setIsOwner] = useState(false);
-  const [weekNumbers, setWeekNumbers] = useState({});
+  // const [weekNumbers, setWeekNumbers] = useState({});
   const graduatedFetchRef = useRef(0);
 
   const classes = ["Echo", "Pearl", "Saffi", "Sculli"];
@@ -28,12 +28,12 @@ export default function StudentApp() {
     Sculli: "#fff3cd"
   };
 
-  const getCurrentWeekNumber = () => {
-    const now = new Date();
-    const startOfYear = new Date(now.getFullYear(), 0, 1);
-    const daysPassed = Math.floor((now - startOfYear) / (24 * 60 * 60 * 1000));
-    return Math.ceil((daysPassed + startOfYear.getDay() + 1) / 7);
-  };
+  // const getCurrentWeekNumber = () => {
+  //   const now = new Date();
+  //   const startOfYear = new Date(now.getFullYear(), 0, 1);
+  //   const daysPassed = Math.floor((now - startOfYear) / (24 * 60 * 60 * 1000));
+  //   return Math.ceil((daysPassed + startOfYear.getDay() + 1) / 7);
+  // };
 
   // ✅ normalize helpers
   const normalizeDay = (day) => {
@@ -242,12 +242,12 @@ export default function StudentApp() {
     setPassword(e.target.value);
   };
 
-  const handleWeekNumberChange = (slotKey, value) => {
-    setWeekNumbers((currentWeekNumbers) => ({
-      ...currentWeekNumbers,
-      [slotKey]: value,
-    }));
-  };
+  // const handleWeekNumberChange = (slotKey, value) => {
+  //   setWeekNumbers((currentWeekNumbers) => ({
+  //     ...currentWeekNumbers,
+  //     [slotKey]: value,
+  //   }));
+  // };
 
   const checkPassword = () => {
     if (!password.trim()) return;
@@ -267,7 +267,7 @@ export default function StudentApp() {
   };
 
   const renderClassGraduationBlock = (slotKey, className, studentsForClass, day = "", time = "") => {
-    const currentWeekValue = getCurrentWeekNumber();
+    // const currentWeekValue = getCurrentWeekNumber();
 
     return (
       <div
@@ -279,7 +279,7 @@ export default function StudentApp() {
       >
         <div className="App-classHeader">
           <strong>{className}</strong>
-          {isOwner && (
+          {/* {isOwner && (
             <input
               type="number"
               min="1"
@@ -288,9 +288,9 @@ export default function StudentApp() {
               placeholder="Week"
               style={{ marginLeft: 8, width: 62, fontSize: 12, padding: "2px 4px" }}
             />
-          )}
+          )} */}
           <span style={{ marginLeft: 8, fontSize: 12, color: "#555" }}>
-            {studentsForClass.length} {studentsForClass.length === 1 ? "student" : "students"}
+            ∑:{studentsForClass.length} 
           </span>
           {isOwner && (
             <button onClick={() => openGraduationSelection(slotKey, className, studentsForClass, day, time)}>
