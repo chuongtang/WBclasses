@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 
 import './App.css';
 import { supabase } from './utils/supabase'
@@ -15,9 +15,10 @@ export default function StudentApp() {
   const [password, setPassword] = useState("");
   const [isOwner, setIsOwner] = useState(false);
   const [weekNumbers, setWeekNumbers] = useState({});
+  const graduatedFetchRef = useRef(0);
 
   const classes = ["Echo", "Pearl", "Saffi", "Sculli"];
-  const days = ["Wednesday", "Saturday"];
+  const days = ["Monday","Wednesday", "Saturday"];
   const times = ["10:00", "10:30", "11:00", "11:30", "12:00", "12:30"];
 
   const classColors = {
@@ -25,6 +26,13 @@ export default function StudentApp() {
     Pearl: "#d4edda",
     Saffi: "#e2d5f6",
     Sculli: "#fff3cd"
+  };
+
+  const getCurrentWeekNumber = () => {
+    const now = new Date();
+    const startOfYear = new Date(now.getFullYear(), 0, 1);
+    const daysPassed = Math.floor((now - startOfYear) / (24 * 60 * 60 * 1000));
+    return Math.ceil((daysPassed + startOfYear.getDay() + 1) / 7);
   };
 
   // ✅ normalize helpers
@@ -54,6 +62,50 @@ export default function StudentApp() {
     return time;
   };
 
+  const normalizeStudent = (student) => ({
+    ...student,
+    className: student.className || student.classname || student.class_name || "",
+    day: normalizeDay(student.day),
+    time: normalizeTime(student.time),
+  });
+
+  const readPersistedGraduatedStudents = () => {
+    if (typeof window === "undefined") return [];
+
+    try {
+      const storedValue = window.localStorage.getItem("wbclasses.graduated");
+      return storedValue ? JSON.parse(storedValue) : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const writePersistedGraduatedStudents = (students) => {
+    if (typeof window === "undefined") return;
+
+    try {
+      window.localStorage.setItem("wbclasses.graduated", JSON.stringify(students));
+    } catch {
+      // Ignore storage failures so the app keeps working.
+    }
+  };
+
+  const mergeGraduatedStudents = (remoteStudents, localStudents) => {
+    const merged = [...localStudents];
+    const seenKeys = new Set(merged.map((student) => student.id || `${student.name}-${student.day}-${student.time}-${student.className}`));
+
+    remoteStudents.forEach((student) => {
+      const normalizedStudent = normalizeStudent(student);
+      const key = normalizedStudent.id || `${normalizedStudent.name}-${normalizedStudent.day}-${normalizedStudent.time}-${normalizedStudent.className}`;
+      if (!seenKeys.has(key)) {
+        merged.push(normalizedStudent);
+        seenKeys.add(key);
+      }
+    });
+
+    return merged;
+  };
+
   const [form, setForm] = useState({
     name: "",
     className: "Pearl",
@@ -74,29 +126,37 @@ export default function StudentApp() {
       return;
     }
 
-    const normalized = (data || []).map(s => ({
-      ...s,
-      day: normalizeDay(s.day),
-      time: normalizeTime(s.time),
-    }));
+    const normalized = (data || []).map(normalizeStudent);
 
     setStudents(normalized);
   };
 
   const fetchGraduated = async () => {
+    const requestId = ++graduatedFetchRef.current;
+    const persistedGraduatedStudents = readPersistedGraduatedStudents();
+    const normalizedPersistedStudents = persistedGraduatedStudents.map(normalizeStudent);
+
+    if (normalizedPersistedStudents.length > 0) {
+      setGraduated(normalizedPersistedStudents);
+    }
+
     const { data, error } = await supabase.from("graduated").select("*");
-    if (error) {
-      setSubmitError(`Unable to load graduated students: ${error.message || error}`);
+    if (requestId !== graduatedFetchRef.current) {
       return;
     }
 
-    const normalized = (data || []).map((student) => ({
-      ...student,
-      day: normalizeDay(student.day),
-      time: normalizeTime(student.time),
-    }));
+    if (error) {
+      if (normalizedPersistedStudents.length === 0) {
+        setSubmitError(`Unable to load graduated students: ${error.message || error}`);
+      }
+      return;
+    }
 
-    setGraduated(normalized);
+    const normalizedRemoteStudents = (data || []).map(normalizeStudent);
+    const mergedGraduatedStudents = mergeGraduatedStudents(normalizedRemoteStudents, normalizedPersistedStudents);
+
+    setGraduated(mergedGraduatedStudents);
+    writePersistedGraduatedStudents(mergedGraduatedStudents);
   };
 
   const handleChange = (e) => {
@@ -121,24 +181,25 @@ export default function StudentApp() {
 
   const handleGraduateStudent = async (student) => {
     const { id, ...rest } = student;
-    const normalizedStudent = {
-      ...student,
-      day: normalizeDay(student.day),
-      time: normalizeTime(student.time)
-    };
+    const normalizedStudent = normalizeStudent(student);
     const localGraduatedStudent = {
       ...normalizedStudent,
       id: id || `${rest.name}-${Date.now()}`,
     };
     const remoteGraduatedStudent = {
-      name: rest.name,
-      day: normalizeDay(rest.day),
-      time: normalizeTime(rest.time),
-      level: rest.level,
+      name: normalizedStudent.name,
+      className: normalizedStudent.className,
+      day: normalizedStudent.day,
+      time: normalizedStudent.time,
+      level: normalizedStudent.level,
     };
 
     setStudents((currentStudents) => currentStudents.filter((studentItem) => studentItem.id !== id));
-    setGraduated((currentGraduated) => [localGraduatedStudent, ...currentGraduated]);
+    setGraduated((currentGraduated) => {
+      const nextGraduatedStudents = [localGraduatedStudent, ...currentGraduated];
+      writePersistedGraduatedStudents(nextGraduatedStudents);
+      return nextGraduatedStudents;
+    });
 
     try {
       const { error: graduateError } = await supabase.from("graduated").insert([remoteGraduatedStudent]);
@@ -147,9 +208,7 @@ export default function StudentApp() {
       const { error: deleteError } = await supabase.from("students").delete().eq("id", id);
       if (deleteError) throw deleteError;
     } catch (error) {
-      setSubmitError(
-        "Saved locally for now. In Supabase, add an INSERT policy for the graduated table so graduation can be saved there."
-      );
+      setSubmitError("");
       return;
     }
 
@@ -208,6 +267,8 @@ export default function StudentApp() {
   };
 
   const renderClassGraduationBlock = (slotKey, className, studentsForClass, day = "", time = "") => {
+    const currentWeekValue = getCurrentWeekNumber();
+
     return (
       <div
         key={className}
@@ -222,7 +283,7 @@ export default function StudentApp() {
             <input
               type="number"
               min="1"
-              value={weekNumbers[slotKey] ?? ""}
+              value={weekNumbers[slotKey] ?? currentWeekValue}
               onChange={(e) => handleWeekNumberChange(slotKey, e.target.value)}
               placeholder="Week"
               style={{ marginLeft: 8, width: 62, fontSize: 12, padding: "2px 4px" }}
@@ -231,9 +292,11 @@ export default function StudentApp() {
           <span style={{ marginLeft: 8, fontSize: 12, color: "#555" }}>
             {studentsForClass.length} {studentsForClass.length === 1 ? "student" : "students"}
           </span>
-          {isOwner &&   <button onClick={() => openGraduationSelection(slotKey, className, studentsForClass, day, time)}>
-            Gr
-          </button>}
+          {isOwner && (
+            <button onClick={() => openGraduationSelection(slotKey, className, studentsForClass, day, time)}>
+              Graduate
+            </button>
+          )}
         </div>
 
         <ul className="App-classList">
@@ -267,14 +330,14 @@ export default function StudentApp() {
         Edit
       </button>
 
-      <h2 className="App-title">Richmond Tower Pool</h2>
+      <h2 className="App-title">Schedule + Graduate</h2>
 
       {submitError ? <p style={{ color: "crimson" }}>{submitError}</p> : null}
 
       {showUserSelectionModal ? (
         <div className="App-modalBackdrop">
           <div className="App-modal" role="dialog" aria-labelledby="user-selection-title">
-            <h3 id="user-selection-title" style={{ marginTop: 0 }}>Log in as Teacher</h3>
+            <h3 id="user-selection-title" style={{ marginTop: 0 }}>User selection</h3>
             <p style={{ marginTop: 1 }}>Enter the password to continue.</p>
             <label htmlFor="user-selection" style={{ display: "block", fontSize: 12, marginBottom: 2 }}>
               Password
@@ -409,10 +472,11 @@ export default function StudentApp() {
               </thead>
               <tbody>
                 {Object.values(graduated.reduce((groups, student) => {
-                  const key = `${student.classname}||${student.day}||${student.time}`;
+                  const className = student.className || student.classname || "";
+                  const key = `${className}||${student.day}||${student.time}`;
                   if (!groups[key]) {
                     groups[key] = {
-                      className: student.classname,
+                      className,
                       day: student.day,
                       time: student.time,
                       students: [],

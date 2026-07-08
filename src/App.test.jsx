@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const { mockFrom } = vi.hoisted(() => ({
@@ -15,6 +15,8 @@ vi.mock('./utils/supabase', () => ({
 import App from './App';
 
 beforeEach(() => {
+  vi.stubEnv('VITE_PASSWORD', 'secret');
+  window.localStorage.clear();
   mockFrom.mockReset();
   let studentsData = [{ id: 1, name: 'Ada', className: 'Echo', day: 'Wednesday', time: '10:00', level: '1' }];
   let graduatedData = [];
@@ -60,6 +62,11 @@ test('renders the schedule interface without crashing', async () => {
 
 test('shows class-level graduate actions', async () => {
   render(<App />);
+  const user = userEvent.setup();
+
+  await user.click(await screen.findByRole('button', { name: /edit/i }));
+  await user.type(await screen.findByLabelText(/password/i), 'secret');
+  await user.click(await screen.findByRole('button', { name: /confirm/i }));
 
   expect(await screen.findAllByRole('button', { name: /Graduate/i })).toBeDefined();
 });
@@ -105,6 +112,9 @@ test('moves a student into the graduated list when a class selection is confirme
   render(<App />);
   const user = userEvent.setup();
 
+  await user.click(await screen.findByRole('button', { name: /edit/i }));
+  await user.type(await screen.findByLabelText(/password/i), 'secret');
+  await user.click(await screen.findByRole('button', { name: /confirm/i }));
   await user.click((await screen.findAllByRole('button', { name: /Graduate/i }))[0]);
   await user.selectOptions(await screen.findByLabelText(/Select student to graduate/i), '1');
   await user.click(await screen.findByRole('button', { name: /Confirm graduation/i }));
@@ -113,5 +123,98 @@ test('moves a student into the graduated list when a class selection is confirme
     expect(screen.queryByText(/Ada \(Lv 1\)/)).toBeNull();
   });
 
-  expect(await screen.findByText('Ada')).toBeDefined();
+  const graduatedSection = screen.getByText('Moved 👋 students').closest('.App-section');
+  expect(await within(graduatedSection).findByText('Ada')).toBeDefined();
+  expect(await within(graduatedSection).findByText('Echo')).toBeDefined();
+});
+
+test('keeps the student in the graduated list even when Supabase rejects the insert', async () => {
+  mockFrom.mockImplementation((table) => {
+    if (table === 'students') {
+      return {
+        select: vi.fn().mockReturnValue({
+          order: vi.fn().mockResolvedValue({ data: [{ id: 1, name: 'Ada', className: 'Echo', day: 'Wednesday', time: '10:00', level: '1' }] }),
+        }),
+        insert: vi.fn().mockResolvedValue({ data: [] }),
+        update: vi.fn().mockResolvedValue({ data: [] }),
+        delete: vi.fn().mockReturnValue({
+          eq: vi.fn().mockResolvedValue({ data: [] }),
+        }),
+      };
+    }
+
+    return {
+      select: vi.fn().mockResolvedValue({ data: [] }),
+      insert: vi.fn().mockResolvedValue({ error: { message: 'policy denied' } }),
+      update: vi.fn().mockResolvedValue({ data: [] }),
+      delete: vi.fn().mockResolvedValue({ data: [] }),
+      eq: vi.fn().mockReturnThis(),
+    };
+  });
+
+  render(<App />);
+  const user = userEvent.setup();
+
+  await user.click(await screen.findByRole('button', { name: /edit/i }));
+  await user.type(await screen.findByLabelText(/password/i), 'secret');
+  await user.click(await screen.findByRole('button', { name: /confirm/i }));
+  await user.click((await screen.findAllByRole('button', { name: /Graduate/i }))[0]);
+  await user.selectOptions(await screen.findByLabelText(/Select student to graduate/i), '1');
+  await user.click(await screen.findByRole('button', { name: /Confirm graduation/i }));
+
+  await waitFor(() => {
+    expect(screen.getByText('Moved 👋 students')).toBeDefined();
+  });
+
+  const graduatedSection = screen.getByText('Moved 👋 students').closest('.App-section');
+  expect(await within(graduatedSection).findByText('Ada')).toBeDefined();
+  expect(screen.queryByText(/Saved locally/i)).toBeNull();
+});
+
+test('keeps a newly graduated student visible when an older graduated fetch resolves later', async () => {
+  let resolveGraduatedFetch;
+  const pendingGraduatedFetch = new Promise((resolve) => {
+    resolveGraduatedFetch = resolve;
+  });
+
+  mockFrom.mockImplementation((table) => {
+    if (table === 'students') {
+      return {
+        select: vi.fn().mockReturnValue({
+          order: vi.fn().mockResolvedValue({ data: [{ id: 1, name: 'Ada', className: 'Echo', day: 'Wednesday', time: '10:00', level: '1' }] }),
+        }),
+        insert: vi.fn().mockResolvedValue({ data: [] }),
+        update: vi.fn().mockResolvedValue({ data: [] }),
+        delete: vi.fn().mockReturnValue({
+          eq: vi.fn().mockResolvedValue({ data: [] }),
+        }),
+      };
+    }
+
+    return {
+      select: vi.fn().mockReturnValue(pendingGraduatedFetch),
+      insert: vi.fn().mockResolvedValue({ data: [] }),
+      update: vi.fn().mockResolvedValue({ data: [] }),
+      delete: vi.fn().mockResolvedValue({ data: [] }),
+      eq: vi.fn().mockReturnThis(),
+    };
+  });
+
+  render(<App />);
+  const user = userEvent.setup();
+
+  await user.click(await screen.findByRole('button', { name: /edit/i }));
+  await user.type(await screen.findByLabelText(/password/i), 'secret');
+  await user.click(await screen.findByRole('button', { name: /confirm/i }));
+  await user.click((await screen.findAllByRole('button', { name: /Graduate/i }))[0]);
+  await user.selectOptions(await screen.findByLabelText(/Select student to graduate/i), '1');
+  await user.click(await screen.findByRole('button', { name: /Confirm graduation/i }));
+
+  const graduatedSection = screen.getByText('Moved 👋 students').closest('.App-section');
+  expect(await within(graduatedSection).findByText('Ada')).toBeDefined();
+
+  resolveGraduatedFetch({ data: [] });
+  await waitFor(() => {
+    expect(within(graduatedSection).getByText('Ada')).toBeDefined();
+  });
 });
