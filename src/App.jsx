@@ -80,15 +80,15 @@ export default function StudentApp() {
     }
   };
 
-  const writePersistedGraduatedStudents = (students) => {
-    if (typeof window === "undefined") return;
+  // const writePersistedGraduatedStudents = (students) => {
+  //   if (typeof window === "undefined") return;
 
-    try {
-      window.localStorage.setItem("wbclasses.graduated", JSON.stringify(students));
-    } catch {
-      // Ignore storage failures so the app keeps working.
-    }
-  };
+  //   try {
+  //     window.localStorage.setItem("wbclasses.graduated", JSON.stringify(students));
+  //   } catch {
+  //     // Ignore storage failures so the app keeps working.
+  //   }
+  // };
 
   const mergeGraduatedStudents = (remoteStudents, localStudents) => {
     const merged = [...localStudents];
@@ -197,7 +197,7 @@ export default function StudentApp() {
     setStudents((currentStudents) => currentStudents.filter((studentItem) => studentItem.id !== id));
     setGraduated((currentGraduated) => {
       const nextGraduatedStudents = [localGraduatedStudent, ...currentGraduated];
-      writePersistedGraduatedStudents(nextGraduatedStudents);
+      // writePersistedGraduatedStudents(nextGraduatedStudents);
       return nextGraduatedStudents;
     });
 

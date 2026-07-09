@@ -9,6 +9,10 @@ const scheduleData = {
     times: ["10am", "10:30am", "11:00", "11:30"],
     values: [30, 10, 23, 28],
   },
+  Monday: {
+    times: ["10am", "10:30am", "11:00", "11:30"],
+    values: [4, 5, 11, 1],
+  },
 };
 
 export default function ScheduleTable() {
@@ -62,6 +66,33 @@ export default function ScheduleTable() {
         <tbody>
           <tr>
             {scheduleData.Wednesday.values.map((val, i) => (
+              <td key={i} style={cellStyle}>
+                {val}
+              </td>
+            ))}
+          </tr>
+        </tbody>
+      </table>
+  <div style={{ height: "20px" }} />
+       {/* Monday Section */}
+      <table style={tableStyle}>
+        <thead>
+          <tr>
+            <th colSpan={scheduleData.Monday.times.length} style={headerStyle}>
+              Monday
+            </th>
+          </tr>
+          <tr>
+            {scheduleData.Monday.times.map((time, i) => (
+              <th key={i} style={cellStyle}>
+                {time}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            {scheduleData.Monday.values.map((val, i) => (
               <td key={i} style={cellStyle}>
                 {val}
               </td>
