@@ -19,7 +19,7 @@ export default function StudentApp() {
 
   const classes = ["Echo", "Pearl", "Saffi", "Sculli"];
   const days = ["Monday","Wednesday", "Saturday"];
-  const times = ["10:00", "10:30", "11:00", "11:30", "12:00", "12:30"];
+  const times = ["08:30", "09:00", "09:30","10:00", "10:30", "11:00", "11:30", "12:00", "12:30"];
 
   const classColors = {
     Echo: "#cce5ff",
@@ -175,7 +175,7 @@ export default function StudentApp() {
 
     await supabase.from("students").insert([normalizedForm]);
 
-    setForm({ name: "", className: "Pearl", day: "Wednesday", time: "10:00", level: "" });
+    setForm({ name: "", className: "Pearl", day: "Monday", time: "09:00", level: "" });
     fetchStudents();
   };
 
