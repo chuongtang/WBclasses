@@ -80,15 +80,15 @@ export default function StudentApp() {
     }
   };
 
-  // const writePersistedGraduatedStudents = (students) => {
-  //   if (typeof window === "undefined") return;
+  const writePersistedGraduatedStudents = (students) => {
+    if (typeof window === "undefined") return;
 
-  //   try {
-  //     window.localStorage.setItem("wbclasses.graduated", JSON.stringify(students));
-  //   } catch {
-  //     // Ignore storage failures so the app keeps working.
-  //   }
-  // };
+    try {
+      window.localStorage.setItem("wbclasses.graduated", JSON.stringify(students));
+    } catch {
+      // Ignore storage failures so the app keeps working.
+    }
+  };
 
   const mergeGraduatedStudents = (remoteStudents, localStudents) => {
     const merged = [...localStudents];
@@ -427,33 +427,40 @@ export default function StudentApp() {
         </div>
       )}
 
-      {days.map(day => (
-        <div key={day} className="App-section">
-          <h3>{day}</h3>
-          <div className="App-scheduleWrapper">
-          <table className="App-scheduleTable">
-            <thead>
-              <tr>
-                {times.map(time => <th key={time}>{time}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                {times.map(time => {
-                  const grouped = getGroupedStudents(day, time);
+      {days.map(day => {
+        const visibleTimes = times.filter((time) => {
+          const grouped = getGroupedStudents(day, time);
+          return Object.keys(grouped).length > 0;
+        });
 
-                  return (
-                    <td key={time} style={{ verticalAlign: "top", minHeight: "100px" }}>
-                      {Object.keys(grouped).map(className => renderClassGraduationBlock(`${day}-${time}-${className}`, className, grouped[className], day, time))}
-                    </td>
-                  );
-                })}
-              </tr>
-            </tbody>
-          </table>
+        return (
+          <div key={day} className="App-section">
+            <h3>{day}</h3>
+            <div className="App-scheduleWrapper">
+              <table className="App-scheduleTable">
+                <thead>
+                  <tr>
+                    {visibleTimes.map(time => <th key={time}>{time}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    {visibleTimes.map(time => {
+                      const grouped = getGroupedStudents(day, time);
+
+                      return (
+                        <td key={time} style={{ verticalAlign: "top", minHeight: "100px" }}>
+                          {Object.keys(grouped).map(className => renderClassGraduationBlock(`${day}-${time}-${className}`, className, grouped[className], day, time))}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
 
       <div className="App-section">
         <h3>Moved 👋 students</h3>

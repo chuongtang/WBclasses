@@ -98,6 +98,34 @@ test('shows all student names in the class list', async () => {
   expect(await screen.findByText('Ben')).toBeDefined();
 });
 
+test('hides time columns that have no students in a day section', async () => {
+  mockFrom.mockImplementation((table) => {
+    const studentsData = table === 'students'
+      ? [
+          { id: 1, name: 'Ada', className: 'Echo', day: 'Wednesday', time: '10:00', level: '1' },
+          { id: 2, name: 'Ben', className: 'Pearl', day: 'Monday', time: '11:00', level: '2' },
+        ]
+      : [];
+
+    return {
+      select: vi.fn().mockImplementation(() => ({
+        order: vi.fn().mockResolvedValue({ data: studentsData }),
+      })),
+      insert: vi.fn().mockResolvedValue({ data: [] }),
+      update: vi.fn().mockResolvedValue({ data: [] }),
+      delete: vi.fn().mockReturnValue({
+        eq: vi.fn().mockResolvedValue({ data: [] }),
+      }),
+    };
+  });
+
+  render(<App />);
+
+  const wednesdaySection = screen.getByText('Wednesday').closest('.App-section');
+  expect(await within(wednesdaySection).findByRole('columnheader', { name: '10:00' })).toBeDefined();
+  expect(within(wednesdaySection).queryByRole('columnheader', { name: '09:00' })).toBeNull();
+});
+
 test('opens a floating user-selection modal with a password prompt', async () => {
   render(<App />);
   const user = userEvent.setup();
