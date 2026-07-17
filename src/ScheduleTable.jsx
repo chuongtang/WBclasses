@@ -15,6 +15,36 @@ const scheduleData = {
   },
 };
 
+function getISOWeekNumber(date = new Date()) {
+7
+const tempDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+8
+ 
+9
+// Set to nearest Thursday: current date + 4 - current day number (Sunday = 0)
+10
+const dayNum = tempDate.getUTCDay() || 7;
+11
+tempDate.setUTCDate(tempDate.getUTCDate() + 4 - dayNum);
+12
+ 
+13
+// Year of the week
+14
+const yearStart = new Date(Date.UTC(tempDate.getUTCFullYear(), 0, 1));
+15
+ 
+16
+// Calculate full weeks to the date
+17
+const weekNo = Math.ceil(((tempDate - yearStart) / 86400000 + 1) / 7);
+18
+ 
+19
+return weekNo;
+20
+}
+
 export default function ScheduleTable() {
   return (
     <div style={{ padding: "20px", fontFamily: "Arial" }}>

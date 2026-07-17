@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 
 import './App.css';
 import { supabase } from './utils/supabase'
+import CurrentWeekNumber from './CurrentWeek';
 
 export default function StudentApp() {
 
@@ -28,6 +29,16 @@ export default function StudentApp() {
     Sculli: "#fff3cd"
   };
 
+
+const getISOWeekNumber = () => {
+const d = new Date(Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()));
+const dayNum = d.getUTCDay() || 7;
+d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+return Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+};
+
+const Currentweek = useMemo(() => getISOWeekNumber(new Date()), []);
   // const getCurrentWeekNumber = () => {
   //   const now = new Date();
   //   const startOfYear = new Date(now.getFullYear(), 0, 1);
@@ -331,7 +342,7 @@ export default function StudentApp() {
       </button>
 
       <h2 className="App-title">Schedule + Graduate</h2>
-
+<CurrentWeekNumber/>
       {submitError ? <p style={{ color: "crimson" }}>{submitError}</p> : null}
 
       {showUserSelectionModal ? (
