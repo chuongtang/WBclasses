@@ -25,6 +25,33 @@ export default function CurrentWeekNumber() {
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState("");
   const weekNumber = useMemo(() => getISOWeekNumber(new Date()), []);
+   const [formula, setFormula] = useState("Current week + 7");
+
+  const result = useMemo(() => evaluateFormula(formula), [formula]);
+// Simple parser for expressions like "Current week + 7"
+function evaluateFormula(input) {
+  if (!input) return null;
+
+  const currentWeek = getISOWeekNumber();
+
+  // Replace "Current week" with number
+  let expr = input.toLowerCase().replace(/current week/g, currentWeek);
+
+  // Allow only numbers, +, -, spaces
+  if (!/^[0-9+\-\s]+$/.test(expr)) {
+    return "Invalid formula";
+  }
+
+  try {
+    // Safe evaluation (only math)
+    // eslint-disable-next-line no-new-func
+    const result = Function(`"use strict"; return (${expr})`)();
+    return result;
+  } catch {
+    return "Error";
+  }
+}
+
 
   const groupedRowsByLessonDay = useMemo(() => {
     const groups = {};
@@ -52,6 +79,13 @@ export default function CurrentWeekNumber() {
     });
   }, [groupedRowsByLessonDay]);
 
+  const classColors = {
+    Echo: "#cce5ff",
+    Pearl: "#d4edda",
+    Saffi: "#e2d5f6",
+    Sculli: "#fff3cd",
+  };
+
   const sortLessonTimes = (times) => {
     return [...times].sort((a, b) => {
       const parse = (value) => {
@@ -65,13 +99,19 @@ export default function CurrentWeekNumber() {
   useEffect(() => {
     const fetchWeekNumbers = async () => {
       const { data, error } = await supabase
-        .from("weekNumber")
-        .select("id,baseWkNumber,formular,lesson_day,lesson_time")
+        .from("week_number")
+        .select("id, classWeek, className, lesson_day, lesson_time")
         .order("id", { ascending: true });
       if (error) {
         setFetchError(error.message || String(error));
       } else {
-        setWeekNumberRows(data || []);
+        setWeekNumberRows(
+          (data || []).map((row) => ({
+            ...row,
+            baseWkNumber: row.classWeek,
+            formular: row.className,
+          }))
+        );
       }
       setLoading(false);
     };
@@ -81,13 +121,12 @@ export default function CurrentWeekNumber() {
 
   return (
     <div style={{ fontFamily: "sans-serif", padding: 12 }}>
-      <h2 style={{ margin: 0 }}>Current Week Number</h2>
-      <p style={{ fontSize: 24, marginTop: 8 }}>
-        Week <strong>{weekNumber}</strong>
+      <h2 style={{ margin: 0 }}>My classes week</h2>
+      <p style={{ color: "gray",fontSize: 10, marginTop: 6 }}>
+        Current wk # {weekNumber}
       </p>
 
       <div style={{ marginTop: 16 }}>
-        <h3 style={{ margin: "0 0 8px", fontSize: 16 }}>Supabase weekNumber table</h3>
         {loading ? (
           <p>Loading week numbers...</p>
         ) : fetchError ? (
@@ -102,35 +141,45 @@ export default function CurrentWeekNumber() {
 
               return (
                 <div key={lessonDay} style={{ marginBottom: 24 }}>
-                  <table style={{ borderCollapse: "collapse", width: "100%", border: "1px solid #ddd" }}>
+                  <table style={{ borderCollapse: "collapse", width: "fit", border: "3px solid #bbb7b7" }}>
                     <thead>
                       <tr>
-                        <th style={{ textAlign: "left", padding: "6px 8px", border: "1px solid #ddd" }}>lesson_day</th>
-                        <th colSpan={sortedTimes.length} style={{ textAlign: "left", padding: "6px 8px", border: "1px solid #ddd" }}>{lessonDay}</th>
+                        {/* <th style={{ textAlign: "center", padding: "6px 8px", border: "3px solid #ddd" }}>lesson_day</th> */}
+                        <th colSpan={sortedTimes.length} style={{ textAlign: "center", padding: "6px 8px", border: "3px solid #ddd" }}>{lessonDay}</th>
                       </tr>
                       <tr>
-                        <th style={{ textAlign: "left", padding: "6px 8px", border: "1px solid #ddd" }}>lesson_time</th>
+                        {/* <th style={{ textAlign: "center", padding: "6px 8px", border: "3px solid #ddd" }}>lesson_time</th> */}
                         {sortedTimes.map((time) => (
-                          <th key={time} style={{ textAlign: "left", padding: "6px 8px", border: "1px solid #ddd" }}>{time}</th>
+                          <th key={time} style={{ textAlign: "center", padding: "6px 8px", border: "3px solid #ddd" }}>{time}</th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
+                     
                       <tr>
-                        <td style={{ padding: "8px", border: "1px solid #ddd", fontWeight: "bold" }}>baseWkNumber</td>
-                        {sortedTimes.map((time) => (
-                          <td key={time} style={{ padding: "8px", border: "1px solid #ddd" }}>
-                            {timeGroups[time]?.map((row) => row.baseWkNumber).join(", ") || "—"}
-                          </td>
-                        ))}
+                        {/* <td style={{ padding: "8px", border: "3px solid #ddd", fontWeight: "bold" }}>className</td> */}
+                        {sortedTimes.map((time) => {
+                          const bgColor = timeGroups[time]?.[0]?.className ? classColors[timeGroups[time][0].className] : undefined;
+                          return (
+                            <td key={time} style={{ padding: "8px", border: "3px solid #ddd", backgroundColor: bgColor }}>
+                              {timeGroups[time]?.map((row) => row.className).join(", ") || "—"}
+                            </td>
+                          );
+                        })}
                       </tr>
                       <tr>
-                        <td style={{ padding: "8px", border: "1px solid #ddd", fontWeight: "bold" }}>formular</td>
-                        {sortedTimes.map((time) => (
-                          <td key={time} style={{ padding: "8px", border: "1px solid #ddd" }}>
-                            {timeGroups[time]?.map((row) => row.formular).join(", ") || "—"}
-                          </td>
-                        ))}
+                        {/* computed: current week number + classWeek */}
+                        {sortedTimes.map((time) => {
+                          const bgColor = timeGroups[time]?.[0]?.className ? classColors[timeGroups[time][0].className] : undefined;
+                          return (
+                            <td key={time} style={{ textAlign: "center",padding: "8px", border: "3px solid #ddd", backgroundColor: bgColor }}>
+                              {timeGroups[time]?.map((row) => {
+                                const classWeek = Number(row.classWeek ?? row.baseWkNumber ?? 0);
+                                return Number(weekNumber) + classWeek;
+                              }).join(", ") || "—"}
+                            </td>
+                          );
+                        })}
                       </tr>
                     </tbody>
                   </table>
@@ -140,6 +189,8 @@ export default function CurrentWeekNumber() {
           </div>
         )}
       </div>
+
+
     </div>
   );
 }
