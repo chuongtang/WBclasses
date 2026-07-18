@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { supabase } from "./utils/supabase";
+import App from "./App.jsx";
 
 /**
  * Get ISO week number (1–53)
@@ -25,33 +26,7 @@ export default function CurrentWeekNumber() {
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState("");
   const weekNumber = useMemo(() => getISOWeekNumber(new Date()), []);
-   const [formula, setFormula] = useState("Current week + 7");
-
-  const result = useMemo(() => evaluateFormula(formula), [formula]);
-// Simple parser for expressions like "Current week + 7"
-function evaluateFormula(input) {
-  if (!input) return null;
-
-  const currentWeek = getISOWeekNumber();
-
-  // Replace "Current week" with number
-  let expr = input.toLowerCase().replace(/current week/g, currentWeek);
-
-  // Allow only numbers, +, -, spaces
-  if (!/^[0-9+\-\s]+$/.test(expr)) {
-    return "Invalid formula";
-  }
-
-  try {
-    // Safe evaluation (only math)
-    // eslint-disable-next-line no-new-func
-    const result = Function(`"use strict"; return (${expr})`)();
-    return result;
-  } catch {
-    return "Error";
-  }
-}
-
+  const [showStudentNames, setShowStudentNames] = useState(false);
 
   const groupedRowsByLessonDay = useMemo(() => {
     const groups = {};
@@ -120,9 +95,24 @@ function evaluateFormula(input) {
   }, []);
 
   return (
+
     <div style={{ fontFamily: "sans-serif", padding: 12 }}>
-      <h2 style={{ margin: 0 }}>My classes week</h2>
-      <p style={{ color: "gray",fontSize: 10, marginTop: 6 }}>
+      {showStudentNames && <App />}
+      {/* <h2 style={{ margin: 0 }}>My classes week</h2> */}
+
+      <h2 style={{ margin: 0 , color: "#FFB7C5"}}>
+        My <button style={{
+          background: 'none',
+          border: 'none',
+          color: 'inherit',
+          cursor: 'pointer',
+          font: 'inherit',
+          padding: 0,
+          
+        }} onClick={() => setShowStudentNames(true)}>classes</button> week
+      </h2>
+
+      <p style={{ color: "gray", fontSize: 10, marginTop: 6 }}>
         Current wk # {weekNumber}
       </p>
 
@@ -145,17 +135,17 @@ function evaluateFormula(input) {
                     <thead>
                       <tr>
                         {/* <th style={{ textAlign: "center", padding: "6px 8px", border: "3px solid #ddd" }}>lesson_day</th> */}
-                        <th colSpan={sortedTimes.length} style={{ textAlign: "center", padding: "6px 8px", border: "3px solid #ddd" }}>{lessonDay}</th>
+                        <th colSpan={sortedTimes.length} style={{ textAlign: "center", padding: "6px 8px", border: "3px solid #ddd" , color:"#085781"}}>{lessonDay}</th>
                       </tr>
                       <tr>
                         {/* <th style={{ textAlign: "center", padding: "6px 8px", border: "3px solid #ddd" }}>lesson_time</th> */}
                         {sortedTimes.map((time) => (
-                          <th key={time} style={{ textAlign: "center", padding: "6px 8px", border: "3px solid #ddd" }}>{time}</th>
+                          <th key={time} style={{ textAlign: "center", padding: "6px 8px", border: "3px solid #ddd", color:"#0a9662" }}>{time}</th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
-                     
+
                       <tr>
                         {/* <td style={{ padding: "8px", border: "3px solid #ddd", fontWeight: "bold" }}>className</td> */}
                         {sortedTimes.map((time) => {
@@ -172,7 +162,7 @@ function evaluateFormula(input) {
                         {sortedTimes.map((time) => {
                           const bgColor = timeGroups[time]?.[0]?.className ? classColors[timeGroups[time][0].className] : undefined;
                           return (
-                            <td key={time} style={{ textAlign: "center",padding: "8px", border: "3px solid #ddd", backgroundColor: bgColor }}>
+                            <td key={time} style={{ textAlign: "center", padding: "8px", border: "3px solid #ddd", backgroundColor: bgColor }}>
                               {timeGroups[time]?.map((row) => {
                                 const classWeek = Number(row.classWeek ?? row.baseWkNumber ?? 0);
                                 return Number(weekNumber) + classWeek;

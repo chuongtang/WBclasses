@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from "react";
 
 import './App.css';
 import { supabase } from './utils/supabase'
-import CurrentWeekNumber from './CurrentWeek';
+// import CurrentWeekNumber from './CurrentWeek';
 
 export default function StudentApp() {
 
@@ -253,13 +253,6 @@ const Currentweek = useMemo(() => getISOWeekNumber(new Date()), []);
     setPassword(e.target.value);
   };
 
-  // const handleWeekNumberChange = (slotKey, value) => {
-  //   setWeekNumbers((currentWeekNumbers) => ({
-  //     ...currentWeekNumbers,
-  //     [slotKey]: value,
-  //   }));
-  // };
-
   const checkPassword = () => {
     if (!password.trim()) return;
     {password===ownerUserPass ? setIsOwner(true) : setIsOwner(false)}
@@ -290,22 +283,13 @@ const Currentweek = useMemo(() => getISOWeekNumber(new Date()), []);
       >
         <div className="App-classHeader">
           <strong>{className}</strong>
-          {/* {isOwner && (
-            <input
-              type="number"
-              min="1"
-              value={weekNumbers[slotKey] ?? currentWeekValue}
-              onChange={(e) => handleWeekNumberChange(slotKey, e.target.value)}
-              placeholder="Week"
-              style={{ marginLeft: 8, width: 62, fontSize: 12, padding: "2px 4px" }}
-            />
-          )} */}
+         
           <span style={{ marginLeft: 8, fontSize: 12, color: "#555" }}>
             ∑:{studentsForClass.length} 
           </span>
           {isOwner && (
             <button onClick={() => openGraduationSelection(slotKey, className, studentsForClass, day, time)}>
-              Graduate
+              👋
             </button>
           )}
         </div>
@@ -341,8 +325,8 @@ const Currentweek = useMemo(() => getISOWeekNumber(new Date()), []);
         Edit
       </button>
 
-      <h2 className="App-title">Schedule + Graduate</h2>
-<CurrentWeekNumber/>
+      <h2 className="App-title">My cutest swimmers</h2>
+
       {submitError ? <p style={{ color: "crimson" }}>{submitError}</p> : null}
 
       {showUserSelectionModal ? (
