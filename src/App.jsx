@@ -35,8 +35,8 @@ export default function StudentApp() {
   const certificatesFetchRef = useRef(0);
 
   const classes = ["Echo", "Pearl", "Saffi", "Sculli"];
-  const days = ["Monday","Wednesday", "Saturday"];
-  const times = ["08:30", "09:00", "09:30","10:00", "10:30", "11:00", "11:30", "12:00", "12:30"];
+  const days = ["Monday", "Wednesday", "Saturday"];
+  const times = ["08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "12:30"];
   const certificateOptions = [
     "I beat the water wobbles certificates",
     "Swimmer of the Month certificates (every Swimvincible available)",
@@ -53,15 +53,15 @@ export default function StudentApp() {
   };
 
 
-const getISOWeekNumber = () => {
-const d = new Date(Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()));
-const dayNum = d.getUTCDay() || 7;
-d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-return Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
-};
+  const getISOWeekNumber = () => {
+    const d = new Date(Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()));
+    const dayNum = d.getUTCDay() || 7;
+    d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+    return Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+  };
 
-const Currentweek = useMemo(() => getISOWeekNumber(new Date()), []);
+  const Currentweek = useMemo(() => getISOWeekNumber(new Date()), []);
   // const getCurrentWeekNumber = () => {
   //   const now = new Date();
   //   const startOfYear = new Date(now.getFullYear(), 0, 1);
@@ -410,7 +410,7 @@ const Currentweek = useMemo(() => getISOWeekNumber(new Date()), []);
 
   const checkPassword = () => {
     if (!password.trim()) return;
-    {password===ownerUserPass ? setIsOwner(true) : setIsOwner(false)}
+    { password === ownerUserPass ? setIsOwner(true) : setIsOwner(false) }
     setShowUserSelectionModal(false);
   };
 
@@ -438,9 +438,9 @@ const Currentweek = useMemo(() => getISOWeekNumber(new Date()), []);
       >
         <div className="App-classHeader">
           <strong>{className}</strong>
-         
+
           <span style={{ marginLeft: 8, fontSize: 12, color: "#555" }}>
-            ∑:{studentsForClass.length} 
+            ∑:{studentsForClass.length}
           </span>
           {isOwner && (
             <button onClick={() => openGraduationSelection(slotKey, className, studentsForClass, day, time)}>
@@ -493,7 +493,17 @@ const Currentweek = useMemo(() => getISOWeekNumber(new Date()), []);
 
       <div className="App-titleHeader">
         <h2 className="App-title">My cutest swimmers</h2>
-        <button type="button" onClick={openCertificatesModal}>
+        <button style="
+  background-color: #2563eb;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 600;
+  padding: 12px 24px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  box-shadow: 0 4px 6px rgba(37, 99, 235, 0.25);
+" type="button" onClick={openCertificatesModal}>
           Certificates
         </button>
       </div>
@@ -678,7 +688,7 @@ const Currentweek = useMemo(() => getISOWeekNumber(new Date()), []);
         </div>
       ) : null}
 
-      {isOwner &&<div className="App-form">
+      {isOwner && <div className="App-form">
         <input name="name" placeholder="Name" value={form.name} onChange={handleChange} />
         <select name="className" value={form.className} onChange={handleChange}>
           {classes.map(c => <option key={c}>{c}</option>)}
@@ -714,11 +724,22 @@ const Currentweek = useMemo(() => getISOWeekNumber(new Date()), []);
           <div key={day} className="App-section">
             <div className="App-dayHeader">
               <h3>{day}</h3>
-              {isOwner &&( <button
+              {isOwner && (<button
                 type="button"
                 aria-label={`Highlight names for ${day}`}
                 onClick={() => openHighlightSelection(day)}
-              >
+                style="
+  display: inline-block;
+  background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+  color: #ffffff;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  padding: 12px 28px;
+  border-radius: 9999px;
+  box-shadow: 0 4px 14px rgba(168, 85, 247, 0.35);
+"              >
                 Cert Selections
               </button>)}
             </div>
@@ -782,9 +803,9 @@ const Currentweek = useMemo(() => getISOWeekNumber(new Date()), []);
                 }, {})).map((group, index) => (
                   <tr key={`${group.className}-${group.day}-${group.time}-${index}`}>
                     <td
-                    style={{
-          backgroundColor: classColors[group.className] || "#f8f9fa",
-        }}
+                      style={{
+                        backgroundColor: classColors[group.className] || "#f8f9fa",
+                      }}
                     >{group.className}</td>
                     <td>{group.day}</td>
                     <td>{group.time}</td>
