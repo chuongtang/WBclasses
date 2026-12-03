@@ -714,13 +714,13 @@ const Currentweek = useMemo(() => getISOWeekNumber(new Date()), []);
           <div key={day} className="App-section">
             <div className="App-dayHeader">
               <h3>{day}</h3>
-              <button
+              {isOwner &&( <button
                 type="button"
                 aria-label={`Highlight names for ${day}`}
                 onClick={() => openHighlightSelection(day)}
               >
-                Highlight names
-              </button>
+                Cert Selections
+              </button>)}
             </div>
             <div className="App-scheduleWrapper">
               <table className="App-scheduleTable">
