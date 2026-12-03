@@ -493,17 +493,7 @@ export default function StudentApp() {
 
       <div className="App-titleHeader">
         <h2 className="App-title">My cutest swimmers</h2>
-        <button style="
-  background-color: #2563eb;
-  color: #ffffff;
-  font-size: 16px;
-  font-weight: 600;
-  padding: 12px 24px;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  box-shadow: 0 4px 6px rgba(37, 99, 235, 0.25);
-" type="button" onClick={openCertificatesModal}>
+        <button className="certificates-button" type="button" onClick={openCertificatesModal}>
           Certificates
         </button>
       </div>
@@ -728,18 +718,20 @@ export default function StudentApp() {
                 type="button"
                 aria-label={`Highlight names for ${day}`}
                 onClick={() => openHighlightSelection(day)}
-                style="
-  display: inline-block;
-  background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
-  color: #ffffff;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  font-size: 16px;
-  font-weight: 600;
-  text-decoration: none;
-  padding: 12px 28px;
-  border-radius: 9999px;
-  box-shadow: 0 4px 14px rgba(168, 85, 247, 0.35);
-"              >
+                style={{
+                  display: "inline-block",
+                  background: "linear-gradient(135deg, #6366f1 0%, #a855f7 100%)",
+                  color: "#ffffff",
+                  fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+                  fontSize: "16px",
+                  fontWeight: 600,
+                  textDecoration: "none",
+                  padding: "12px 28px",
+                  border: "none",
+                  borderRadius: "9999px",
+                  boxShadow: "0 4px 14px rgba(168, 85, 247, 0.35)",
+                  cursor: "pointer",
+                }}           >
                 Cert Selections
               </button>)}
             </div>
