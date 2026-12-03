@@ -10,17 +10,40 @@ export default function StudentApp() {
   const [students, setStudents] = useState([]);
   const [graduated, setGraduated] = useState([]);
   const [submitError, setSubmitError] = useState("");
+  const [showCertificatesModal, setShowCertificatesModal] = useState(false);
+  const [certificateRows, setCertificateRows] = useState([]);
+  const [isLoadingCertificates, setIsLoadingCertificates] = useState(false);
+  const [certificatesFetchError, setCertificatesFetchError] = useState("");
   const [graduationSelection, setGraduationSelection] = useState(null);
   const [showGraduationModal, setShowGraduationModal] = useState(false);
   const [showUserSelectionModal, setShowUserSelectionModal] = useState(false);
+  const [highlightModalDay, setHighlightModalDay] = useState(null);
+  const [highlightStudents, setHighlightStudents] = useState([]);
+  const [highlightDraftIds, setHighlightDraftIds] = useState([]);
+  const [highlightedCertificateByDay, setHighlightedCertificateByDay] = useState({});
+  const [highlightCertificateDraft, setHighlightCertificateDraft] = useState("");
+  const [highlightedStudentIdsByDay, setHighlightedStudentIdsByDay] = useState({});
+  const [isLoadingHighlightStudents, setIsLoadingHighlightStudents] = useState(false);
+  const [isSavingHighlight, setIsSavingHighlight] = useState(false);
+  const [highlightFetchError, setHighlightFetchError] = useState("");
+  const [highlightSaveError, setHighlightSaveError] = useState("");
   const [password, setPassword] = useState("");
   const [isOwner, setIsOwner] = useState(false);
   // const [weekNumbers, setWeekNumbers] = useState({});
   const graduatedFetchRef = useRef(0);
+  const highlightFetchRef = useRef(0);
+  const certificatesFetchRef = useRef(0);
 
   const classes = ["Echo", "Pearl", "Saffi", "Sculli"];
   const days = ["Monday","Wednesday", "Saturday"];
   const times = ["08:30", "09:00", "09:30","10:00", "10:30", "11:00", "11:30", "12:00", "12:30"];
+  const certificateOptions = [
+    "I beat the water wobbles certificates",
+    "Swimmer of the Month certificates (every Swimvincible available)",
+    "Well done Toddler certificate",
+    "Well done Baby certificate",
+    "I was Swimvincible today certificate",
+  ];
 
   const classColors = {
     Echo: "#cce5ff",
@@ -140,6 +163,138 @@ const Currentweek = useMemo(() => getISOWeekNumber(new Date()), []);
     const normalized = (data || []).map(normalizeStudent);
 
     setStudents(normalized);
+  };
+
+  const openCertificatesModal = async () => {
+    const requestId = ++certificatesFetchRef.current;
+    setShowCertificatesModal(true);
+    setCertificateRows([]);
+    setCertificatesFetchError("");
+    setIsLoadingCertificates(true);
+
+    try {
+      const { data, error } = await supabase.from("certificates").select("*");
+      if (requestId !== certificatesFetchRef.current) return;
+      if (error) {
+        setCertificatesFetchError(`Unable to load certificates: ${error.message || error}`);
+        return;
+      }
+
+      setCertificateRows(data || []);
+    } catch (error) {
+      if (requestId === certificatesFetchRef.current) {
+        setCertificatesFetchError(`Unable to load certificates: ${error.message || error}`);
+      }
+    } finally {
+      if (requestId === certificatesFetchRef.current) {
+        setIsLoadingCertificates(false);
+      }
+    }
+  };
+
+  const closeCertificatesModal = () => {
+    certificatesFetchRef.current += 1;
+    setShowCertificatesModal(false);
+    setIsLoadingCertificates(false);
+  };
+
+  const openHighlightSelection = async (day) => {
+    const requestId = ++highlightFetchRef.current;
+    setHighlightModalDay(day);
+    setHighlightStudents([]);
+    setHighlightFetchError("");
+    setHighlightSaveError("");
+    setIsLoadingHighlightStudents(true);
+
+    try {
+      const { data, error } = await supabase.from("students").select("*").order("id", { ascending: true });
+      if (requestId !== highlightFetchRef.current) return;
+      if (error) {
+        setHighlightFetchError(`Unable to load students: ${error.message || error}`);
+        return;
+      }
+
+      const normalizedStudents = (data || []).map(normalizeStudent);
+      setStudents(normalizedStudents);
+      const studentsForDay = normalizedStudents
+        .filter((student) => !student.graduated && student.day === day);
+      const availableIds = new Set(studentsForDay.map((student) => String(student.id)));
+
+      setHighlightStudents(studentsForDay);
+      setHighlightDraftIds((highlightedStudentIdsByDay[day] || []).filter((id) => availableIds.has(id)));
+      setHighlightCertificateDraft(highlightedCertificateByDay[day] || "");
+    } catch (error) {
+      if (requestId === highlightFetchRef.current) {
+        setHighlightFetchError(`Unable to load students: ${error.message || error}`);
+      }
+    } finally {
+      if (requestId === highlightFetchRef.current) {
+        setIsLoadingHighlightStudents(false);
+      }
+    }
+  };
+
+  const closeHighlightSelection = () => {
+    highlightFetchRef.current += 1;
+    setHighlightModalDay(null);
+    setIsLoadingHighlightStudents(false);
+    setHighlightFetchError("");
+    setHighlightSaveError("");
+  };
+
+  const toggleHighlightStudent = (studentId) => {
+    const id = String(studentId);
+    setHighlightDraftIds((currentIds) => (
+      currentIds.includes(id)
+        ? currentIds.filter((currentId) => currentId !== id)
+        : [...currentIds, id]
+    ));
+  };
+
+  const applyHighlightSelection = async () => {
+    if (!highlightModalDay || isSavingHighlight) return;
+
+    const selectedStudents = highlightStudents.filter((student) => (
+      highlightDraftIds.includes(String(student.id))
+    ));
+    if (selectedStudents.length > 0 && !highlightCertificateDraft) {
+      setHighlightSaveError("Select a certificate before applying.");
+      return;
+    }
+
+    setHighlightSaveError("");
+    setIsSavingHighlight(true);
+
+    try {
+      if (selectedStudents.length > 0) {
+        const now = new Date();
+        const date = [
+          now.getFullYear(),
+          String(now.getMonth() + 1).padStart(2, "0"),
+          String(now.getDate()).padStart(2, "0"),
+        ].join("-");
+        const { error } = await supabase.from("certificates").insert([{
+          student_name: selectedStudents.map((student) => student.name).join(", "),
+          Certificate: highlightCertificateDraft,
+          date,
+        }]);
+        if (error) throw error;
+      }
+
+      setHighlightedStudentIdsByDay((currentSelections) => ({
+        ...currentSelections,
+        [highlightModalDay]: highlightDraftIds,
+      }));
+      setHighlightedCertificateByDay((currentCertificates) => ({
+        ...currentCertificates,
+        [highlightModalDay]: highlightCertificateDraft,
+      }));
+      closeHighlightSelection();
+    } catch (error) {
+      setHighlightSaveError(`Unable to save certificates: ${error.message || error}`);
+    } finally {
+      setIsSavingHighlight(false);
+    }
   };
 
   const fetchGraduated = async () => {
@@ -296,7 +451,11 @@ const Currentweek = useMemo(() => getISOWeekNumber(new Date()), []);
 
         <ul className="App-classList">
           {studentsForClass.map((student) => (
-            <li key={student.id} style={{ listStyleType: "disc", marginLeft: 16 }}>
+            <li
+              key={student.id}
+              className={day && (highlightedStudentIdsByDay[day] || []).includes(String(student.id)) ? "App-highlightedStudent" : undefined}
+              style={{ listStyleType: "disc", marginLeft: 16 }}
+            >
               {student.name}
             </li>
           ))}
@@ -318,6 +477,13 @@ const Currentweek = useMemo(() => getISOWeekNumber(new Date()), []);
   const unassignedStudents = students.filter(
     s => !s.graduated && (!days.includes(s.day) || !times.includes(s.time))
   );
+  const certificateColumns = ["Certificate", "date", "student_name"];
+
+  const formatCertificateValue = (value) => {
+    if (value === null || value === undefined || value === "") return "—";
+    if (typeof value === "object") return JSON.stringify(value);
+    return String(value);
+  };
 
   return (
     <div className="App-shell">
@@ -325,9 +491,53 @@ const Currentweek = useMemo(() => getISOWeekNumber(new Date()), []);
         Edit
       </button>
 
-      <h2 className="App-title">My cutest swimmers</h2>
+      <div className="App-titleHeader">
+        <h2 className="App-title">My cutest swimmers</h2>
+        <button type="button" onClick={openCertificatesModal}>
+          Certificates
+        </button>
+      </div>
 
       {submitError ? <p style={{ color: "crimson" }}>{submitError}</p> : null}
+
+      {showCertificatesModal ? (
+        <div className="App-modalBackdrop">
+          <div className="App-modal App-certificatesModal" role="dialog" aria-labelledby="certificates-modal-title">
+            <h3 id="certificates-modal-title" style={{ marginTop: 0 }}>Certificates</h3>
+            {isLoadingCertificates ? (
+              <p>Loading certificates...</p>
+            ) : certificatesFetchError ? (
+              <p role="alert" style={{ color: "crimson" }}>{certificatesFetchError}</p>
+            ) : certificateRows.length === 0 ? (
+              <p>No certificates found.</p>
+            ) : (
+              <div className="App-certificatesTableWrapper">
+                <table className="App-certificatesTable">
+                  <thead>
+                    <tr>
+                      {certificateColumns.map((column) => (
+                        <th key={column} scope="col">{column}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {certificateRows.map((row, index) => (
+                      <tr key={row.id ?? `${row.date}-${row.student_name}-${index}`}>
+                        {certificateColumns.map((column) => (
+                          <td key={column}>{formatCertificateValue(row[column])}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <div className="App-modalActions">
+              <button type="button" onClick={closeCertificatesModal}>Close</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {showUserSelectionModal ? (
         <div className="App-modalBackdrop">
@@ -396,6 +606,78 @@ const Currentweek = useMemo(() => getISOWeekNumber(new Date()), []);
         </div>
       ) : null}
 
+      {highlightModalDay ? (
+        <div className="App-modalBackdrop">
+          <div className="App-modal App-highlightModal" role="dialog" aria-labelledby="highlight-modal-title">
+            <h3 id="highlight-modal-title" style={{ marginTop: 0 }}>
+              Highlight students for {highlightModalDay}
+            </h3>
+            {isLoadingHighlightStudents ? (
+              <p>Loading students...</p>
+            ) : highlightFetchError ? (
+              <p role="alert" style={{ color: "crimson" }}>{highlightFetchError}</p>
+            ) : highlightStudents.length === 0 ? (
+              <p>No students found for {highlightModalDay}.</p>
+            ) : (
+              <div>
+                <table className="App-certificateTable">
+                  <thead>
+                    <tr>
+                      <th scope="col">Certificates:</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <select
+                          aria-label="Certificates"
+                          value={highlightCertificateDraft}
+                          disabled={isSavingHighlight}
+                          onChange={(event) => setHighlightCertificateDraft(event.target.value)}
+                        >
+                          <option value="">Select a certificate</option>
+                          {certificateOptions.map((certificate) => (
+                            <option key={certificate} value={certificate}>{certificate}</option>
+                          ))}
+                        </select>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+                <div className="App-highlightOptions">
+                  {highlightStudents.map((student) => (
+                    <label key={student.id} htmlFor={`highlight-${highlightModalDay}-${student.id}`}>
+                      <input
+                        id={`highlight-${highlightModalDay}-${student.id}`}
+                        type="checkbox"
+                        aria-label={`Highlight ${student.name}`}
+                        checked={highlightDraftIds.includes(String(student.id))}
+                        disabled={isSavingHighlight}
+                        onChange={() => toggleHighlightStudent(student.id)}
+                      />
+                      {student.name}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
+            {highlightSaveError ? (
+              <p role="alert" style={{ color: "crimson" }}>{highlightSaveError}</p>
+            ) : null}
+            <div className="App-modalActions">
+              <button type="button" onClick={closeHighlightSelection} disabled={isSavingHighlight}>Cancel</button>
+              <button
+                type="button"
+                onClick={applyHighlightSelection}
+                disabled={isLoadingHighlightStudents || isSavingHighlight || Boolean(highlightFetchError)}
+              >
+                {isSavingHighlight ? "Saving..." : "Apply highlights"}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
       {isOwner &&<div className="App-form">
         <input name="name" placeholder="Name" value={form.name} onChange={handleChange} />
         <select name="className" value={form.className} onChange={handleChange}>
@@ -430,7 +712,16 @@ const Currentweek = useMemo(() => getISOWeekNumber(new Date()), []);
 
         return (
           <div key={day} className="App-section">
-            <h3>{day}</h3>
+            <div className="App-dayHeader">
+              <h3>{day}</h3>
+              <button
+                type="button"
+                aria-label={`Highlight names for ${day}`}
+                onClick={() => openHighlightSelection(day)}
+              >
+                Highlight names
+              </button>
+            </div>
             <div className="App-scheduleWrapper">
               <table className="App-scheduleTable">
                 <thead>
