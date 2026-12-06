@@ -38,11 +38,11 @@ export default function StudentApp() {
   const days = ["Monday", "Wednesday", "Saturday"];
   const times = ["08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "12:30"];
   const certificateOptions = [
-    "I beat the water wobbles certificates",
-    "Swimmer of the Month certificates (every Swimvincible available)",
-    "Well done Toddler certificate",
-    "Well done Baby certificate",
-    "I was Swimvincible today certificate",
+    "😹I beat the water wobbles certificates",
+    "🤽‍♂️Swimmer of the Month certificates (every Swimvincible available)",
+    "Well done Toddler certificate 🧒",
+    "Well done Baby certificate 👶🏾",
+    "I was Swimvincible today certificate 🏆",
   ];
 
   const classColors = {
