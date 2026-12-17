@@ -173,7 +173,7 @@ export default function StudentApp() {
     setIsLoadingCertificates(true);
 
     try {
-      const { data, error } = await supabase.from("certificates").select("*");
+      const { data, error } = await supabase.from("certificates").select("*").order("date", { ascending: false });
       if (requestId !== certificatesFetchRef.current) return;
       if (error) {
         setCertificatesFetchError(`Unable to load certificates: ${error.message || error}`);
